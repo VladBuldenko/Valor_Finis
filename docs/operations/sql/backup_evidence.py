@@ -1,21 +1,22 @@
 """Backup and restore evidence for the guarded migration runner (VF-OPS03-1).
 
-Standard library only (Python 3.9 compatible). Three commands, used by shell scripts that never print their inputs:
+Standard library only (Python 3.9 compatible). Commands, used by shell scripts that never print their inputs:
 
   inspect-dump  <dump> <expected_db> <source_revision> <tables>
-        Machine-verifies the dump itself and prints KEY=VALUE facts:
-          * regular, private (no group/other bits), operator-owned, at least 4096 bytes, no symlink;
-          * `pg_restore --list` header: the archive records the database it was taken from (`dbname`) and
-            must equal <expected_db>; the server major version is recorded;
-          * the archive DATA of alembic_version (read with `pg_restore --data-only`) must hold exactly
-            <source_revision>: a dump of another database or another revision is rejected;
-          * the required tables are listed.
+        Machine-verifies the archive and prints KEY=VALUE facts: regular, private (no group/other bits), operator-owned,
+        at least 4096 bytes, no symlink; the archive header names <expected_db> and the server major version; the DATA of
+        alembic_version holds exactly <source_revision>; the required tables are listed. This alone does NOT prove that the
+        data is complete - that is what the source manifest and the verifier's restore comparison are for.
+  check-manifest <manifest> <target> <expected_db> <source_revision> <dump>
+        The source manifest of take_backup.sh: seal, binding to gate/database/revision/archive SHA-256, and age measured
+        from the server time of the snapshot (never from a file time).
   write-receipt <receipt_out> KEY=VALUE...
         Seals and writes a receipt (verifier-produced; see verify_backup_restore.sh).
-  check-receipt <receipt> <target> <expected_db> <source_revision> <tables>
-        Used by run_guarded_migration.sh: re-runs inspect-dump on the dump the receipt names and requires every
-        receipt field to agree with it, plus the seal, the binding to this gate and the 24 h freshness rule.
-        Prints DUMP_SERVER_MAJOR=<n> on success.
+  check-receipt <receipt> <target> <expected_db> <source_revision> <tables> <authorized_pin_id>
+        Used by run_guarded_migration.sh: re-inspects the dump and the manifest the receipt names and requires every field
+        to agree, plus the seal, the binding to this gate and authorized target, and the 24 h freshness rule.
+        Prints DUMP_SERVER_MAJOR=<n>, MANIFEST_FILE=<path>, MANIFEST_SHA256=<digest in the receipt> and
+        RECEIPT_FILE=<absolute path> on success.
 
 What the seal is and is not: RECEIPT_SEAL is a SHA-256 over the receipt fields and a fixed context string. It makes a
 receipt that was typed by hand, edited, or copied between gates fail. It is NOT a cryptographic signature: anyone who
@@ -30,14 +31,18 @@ import sys
 import time
 from datetime import datetime, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import source_evidence  # noqa: E402  (sibling module)
+
 MAX_AGE = 24 * 3600
 SKEW = 300
 MIN_DUMP_BYTES = 4096
-SEAL_CONTEXT = "vf-backup-receipt-v2\n"
+SEAL_CONTEXT = "vf-backup-receipt-v3\n"
 KEYS = (
     "RECEIPT_VERSION", "GATE_TARGET", "DATABASE", "SOURCE_REVISION", "DUMP_FILE", "DUMP_SHA256", "DUMP_DBNAME",
-    "DUMP_SERVER_MAJOR", "DUMP_CREATED_AT_UTC", "RESTORE_DATABASE", "RESTORE_REVISION", "RESTORE_PREFLIGHT",
-    "RESTORE_SERVER_MAJOR", "RESTORE_VERIFIED_AT_UTC", "RECEIPT_SEAL",
+    "DUMP_SERVER_MAJOR", "MANIFEST_FILE", "MANIFEST_SHA256", "PIN_ID", "SNAPSHOT_AT_UTC", "RESTORE_DATABASE",
+    "RESTORE_REVISION", "RESTORE_PREFLIGHT", "RESTORE_DATA_MATCH", "RESTORE_SERVER_MAJOR", "RESTORE_VERIFIED_AT_UTC",
+    "RECEIPT_SEAL",
 )
 REVISION = re.compile(r"[0-9a-f]{12}")
 STAMP = "%Y%m%dT%H%M%SZ"
@@ -86,9 +91,6 @@ def inspect_dump(dump, expected_db, source_revision, tables):
     info = private_file(dump, "the dump file", True)
     if info.st_size < MIN_DUMP_BYTES:
         fail("the dump file is trivially small")
-    now = time.time()
-    if now - info.st_mtime > MAX_AGE or info.st_mtime > now + SKEW:
-        fail("the dump file is not from the last 24 hours")
     digest = hashlib.sha256()
     with read_nofollow(dump, "rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
@@ -120,8 +122,29 @@ def inspect_dump(dump, expected_db, source_revision, tables):
         fail("the dump holds a different alembic revision than the required source revision")
     return {
         "DUMP_SHA256": digest.hexdigest(), "DUMP_DBNAME": named.group(1), "DUMP_SERVER_MAJOR": version.group(1),
-        "DUMP_CREATED_AT_UTC": stamp(info.st_mtime),
     }
+
+
+def check_manifest(path, target, expected_db, source_revision, dump, dump_sha256):
+    """The source manifest of take_backup.sh: sealed, bound to this gate, database, revision and exact archive, and fresh.
+
+    Age is the SERVER time of the snapshot recorded in the sealed manifest. File modification times are never consulted:
+    copying or touching a file cannot make an old backup new."""
+    try:
+        fields, tables = source_evidence.read_manifest(path)
+        snapshot = source_evidence.parse_stamp(fields["SNAPSHOT_AT_UTC"], "SNAPSHOT_AT_UTC")
+    except source_evidence.EvidenceError as error:
+        fail(str(error))
+    if (fields["GATE_TARGET"], fields["DATABASE"], fields["SOURCE_REVISION"]) != (target, expected_db, source_revision):
+        fail("the source manifest is not bound to this target, database and source revision")
+    if fields["DUMP_FILE"] != dump or fields["DUMP_SHA256"] != dump_sha256:
+        fail("the source manifest describes another archive (path or SHA-256 differs)")
+    now = time.time()
+    if snapshot > now + SKEW:
+        fail("the backup snapshot time is in the future (check the clocks)")
+    if now - snapshot > MAX_AGE:
+        fail("the backup evidence is older than 24 hours: take and verify a fresh backup")
+    return fields, tables
 
 
 def read_receipt(path):
@@ -141,35 +164,47 @@ def read_receipt(path):
     return fields
 
 
-def check_receipt(path, target, expected_db, source_revision, tables):
+def check_receipt(path, target, expected_db, source_revision, tables, pin_id):
     now = time.time()
     fields = read_receipt(path)
-    if fields["RECEIPT_VERSION"] != "2" or seal_of(fields) != fields["RECEIPT_SEAL"]:
+    if fields["RECEIPT_VERSION"] != "3" or seal_of(fields) != fields["RECEIPT_SEAL"]:
         fail("the receipt was not produced by verify_backup_restore.sh (seal mismatch)")
     if (fields["GATE_TARGET"], fields["DATABASE"], fields["SOURCE_REVISION"]) != (target, expected_db, source_revision):
         fail("the receipt is not bound to this target, database and source revision")
+    if fields["PIN_ID"] != pin_id:
+        fail("the backup was not taken from the authorized target (PIN_ID differs)")
     if fields["DUMP_DBNAME"] != expected_db or fields["RESTORE_REVISION"] != source_revision:
         fail("the receipt does not record the expected database and revision")
     if fields["RESTORE_PREFLIGHT"] != "PASS":
         fail("the receipt does not record a PASSed restore preflight")
+    if fields["RESTORE_DATA_MATCH"] != "PASS":
+        fail("the receipt does not record that the restored data equals the source snapshot")
     restore_database = fields["RESTORE_DATABASE"]
     if not re.fullmatch(r"[A-Za-z0-9_]+_test", restore_database) or restore_database == expected_db:
         fail("the restore must have been verified on a throwaway *_test database, never the target")
-    created = parse_stamp(fields["DUMP_CREATED_AT_UTC"], "DUMP_CREATED_AT_UTC")
+    snapshot = parse_stamp(fields["SNAPSHOT_AT_UTC"], "SNAPSHOT_AT_UTC")
     verified = parse_stamp(fields["RESTORE_VERIFIED_AT_UTC"], "RESTORE_VERIFIED_AT_UTC")
-    if created > now + SKEW or verified > now + SKEW or verified < created:
+    if snapshot > now + SKEW or verified > now + SKEW or verified < snapshot - SKEW:
         fail("the receipt timestamps are inconsistent")
-    if now - created > MAX_AGE or now - verified > MAX_AGE:
+    if now - snapshot > MAX_AGE or now - verified > MAX_AGE:
         fail("the backup evidence is older than 24 hours: take and verify a fresh backup")
 
     facts = inspect_dump(fields["DUMP_FILE"], expected_db, source_revision, tables)
     for key, value in facts.items():
-        if key == "DUMP_CREATED_AT_UTC":
-            if abs(parse_stamp(value, key) - created) > 2:
-                fail("the dump file changed after the receipt was written")
-        elif fields[key] != value:
+        if fields[key] != value:
             fail("the dump no longer matches the receipt (%s)" % ("SHA-256" if key == "DUMP_SHA256" else key))
+    manifest_path = fields["MANIFEST_FILE"]
+    private_file(manifest_path, "the source manifest", True)
+    if source_evidence.sha256_file(manifest_path) != fields["MANIFEST_SHA256"]:
+        fail("the source manifest changed after the receipt was written")
+    manifest, _tables = check_manifest(manifest_path, target, expected_db, source_revision, fields["DUMP_FILE"], facts["DUMP_SHA256"])
+    if (manifest["PIN_ID"], manifest["SNAPSHOT_AT_UTC"]) != (fields["PIN_ID"], fields["SNAPSHOT_AT_UTC"]):
+        fail("the receipt and the source manifest disagree")
     print("DUMP_SERVER_MAJOR=" + fields["DUMP_SERVER_MAJOR"])
+    print("MANIFEST_FILE=" + manifest_path)
+    # Handed to the migration process, which verifies the manifest bytes against this digest when it opens the file (F-07).
+    print("MANIFEST_SHA256=" + fields["MANIFEST_SHA256"])
+    print("RECEIPT_FILE=" + os.path.abspath(path))
 
 
 def write_receipt(path, assignments):
@@ -177,7 +212,7 @@ def write_receipt(path, assignments):
     for assignment in assignments:
         key, _separator, value = assignment.partition("=")
         fields[key] = value
-    fields["RECEIPT_VERSION"] = "2"
+    fields["RECEIPT_VERSION"] = "3"
     fields["RECEIPT_SEAL"] = ""
     fields["RECEIPT_SEAL"] = seal_of(fields)
     if sorted(fields) != sorted(KEYS):
@@ -195,12 +230,20 @@ def main(argv):
     if command == "inspect-dump" and len(argv) == 6:
         for key, value in inspect_dump(*argv[2:6]).items():
             print("%s=%s" % (key, value))
-    elif command == "check-receipt" and len(argv) == 7:
-        check_receipt(*argv[2:7])
+    elif command == "check-receipt" and len(argv) == 8:
+        check_receipt(*argv[2:8])
+    elif command == "check-manifest" and len(argv) == 7:
+        # check-manifest <manifest> <target> <expected_db> <source revision> <dump>
+        private_file(argv[2], "the source manifest", True)
+        private_file(argv[6], "the dump file", True)
+        manifest, _tables = check_manifest(argv[2], argv[3], argv[4], argv[5], argv[6], source_evidence.sha256_file(argv[6]))
+        print("PIN_ID=" + manifest["PIN_ID"])
+        print("SNAPSHOT_AT_UTC=" + manifest["SNAPSHOT_AT_UTC"])
+        print("MANIFEST_SHA256=" + source_evidence.sha256_file(argv[2]))
     elif command == "write-receipt" and len(argv) > 3:
         write_receipt(argv[2], argv[3:])
     else:
-        fail("usage: backup_evidence.py inspect-dump|check-receipt|write-receipt ...")
+        fail("usage: backup_evidence.py inspect-dump|check-manifest|check-receipt|write-receipt ...")
 
 
 if __name__ == "__main__":

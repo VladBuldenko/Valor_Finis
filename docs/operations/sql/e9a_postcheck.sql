@@ -105,7 +105,9 @@ checks(ord, check_name, gating, ok, expected, actual) AS (
     (3, 'alembic_version_rows', true,
         (SELECT count(*) FROM alembic_version) = 1, '1', (SELECT count(*)::text FROM alembic_version)),
     (4, 'alembic_revision_is_e9a_or_e10', true,
-        (SELECT min(version_num) FROM alembic_version) IN ('a7c3e91d5b24', 'c4d8a2f6e193'), 'a7c3e91d5b24 or c4d8a2f6e193',
+        (SELECT min(version_num) FROM alembic_version)
+            IN ('a7c3e91d5b24', 'c4d8a2f6e193', 'b8e2c5d1f739', 'e4a8c2d91b36', 'a3f9d7c25e84'),
+        'a7c3e91d5b24 or a later gate revision (the rule_alerts objects must stay exact)',
         coalesce((SELECT min(version_num) FROM alembic_version), '<none>')),
     (5, 'rule_alerts_exists_regular_permanent', true,
         (SELECT count(*) FROM pg_class WHERE oid = (SELECT oid FROM tbl) AND relkind = 'r' AND relpersistence = 'p') = 1,

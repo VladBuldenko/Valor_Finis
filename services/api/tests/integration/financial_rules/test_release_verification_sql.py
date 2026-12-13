@@ -5,6 +5,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,6 +37,7 @@ SQL_DIR = API_DIR.parents[1] / "docs" / "operations" / "sql"
 WRAPPER = SQL_DIR / "run_readonly_check.sh"
 sys.path.insert(0, str(SQL_DIR))
 import backup_evidence  # noqa: E402  (the production module: the tests exercise the real seal and parsers)
+import source_evidence  # noqa: E402  (production pin and manifest writers)
 E6_REVISION = "e0503e9ca9d3"
 E9A_REVISION = "a7c3e91d5b24"
 E10_REVISION = "c4d8a2f6e193"
@@ -841,12 +843,58 @@ def _utc(seconds_ago: float) -> str:
     return datetime.fromtimestamp(time.time() - seconds_ago, tz=timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+_dump_sources: Dict[str, str] = {}
+
+
+def _psql_facts(database: str, *scripts: str) -> Tuple[Dict[str, str], Dict[str, Tuple[int, int]]]:
+    """Runs production SQL fragments in one transaction and parses their output with the production parser."""
+    arguments = ["psql", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-1"]
+    for script in scripts:
+        arguments += ["-f", str(SQL_DIR / script)]
+    result = subprocess.run(arguments, env=_libpq_env(database), capture_output=True, text=True, timeout=120,
+                            stdin=subprocess.DEVNULL)
+    assert result.returncode == 0, result.stderr
+    return source_evidence.facts_from_output(result.stdout)
+
+
+def _pin_for(directory: Path, database: str) -> Dict[str, str]:
+    """The authorized-target pin of a disposable database, created once per test directory by the production writer."""
+    path = directory / f"pin-{database}.pin"
+    if not path.exists():
+        facts, _tables = _psql_facts(database, "identity_facts.sql")
+        source_evidence.write_pin(str(path), facts, source_evidence.endpoint_of_environment(_libpq_env(database)))
+    return {"AUTHORIZED_TARGET_PIN": str(path), "AUTHORIZED_TARGET_PIN_ID": _receipt_fields(path)["PIN_SEAL"][:16]}
+
+
+def _database_exists(database: str) -> bool:
+    admin = _admin_engine()
+    try:
+        with admin.connect() as connection:
+            return connection.execute(text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": database}).scalar() == 1
+    finally:
+        admin.dispose()
+
+
+def _manifest_for(directory: Path, dump: Path, gate: str, expected_db: str, pin_database: Optional[str] = None) -> Path:
+    """The source manifest of a fixture dump: counts and digests of the database it was really taken from, written by the
+    production writer. Revision and database name are the CLAIMED ones, so mismatching dumps can be presented."""
+    source = _dump_sources[str(dump)]
+    facts, tables = _psql_facts(source, "identity_facts.sql", "table_manifest.sql")
+    facts.update({"DATABASE": expected_db, "REVISION": _PARENT_OF[gate], "SNAPSHOT_AT": _utc(0)})
+    _evidence_counter[0] += 1
+    manifest = directory / f"source-{_evidence_counter[0]}.manifest"
+    pin_id = _pin_for(directory, pin_database or expected_db)["AUTHORIZED_TARGET_PIN_ID"]
+    source_evidence.write_manifest(str(manifest), gate, _PARENT_OF[gate], pin_id, str(dump), facts, tables)
+    return manifest
+
+
 def _dump_of(directory: Path, database: str) -> Path:
     _evidence_counter[0] += 1
     dump = directory / f"dump-{_evidence_counter[0]}.dump"
     subprocess.run(["pg_dump", "--format=custom", "--schema=public", f"--file={dump}"],
                    env=_libpq_env(database), check=True, capture_output=True, timeout=120)
     dump.chmod(0o600)
+    _dump_sources[str(dump)] = database
     return dump
 
 
@@ -857,18 +905,22 @@ def _revision_of_database(database: str) -> str:
 
 
 def _make_evidence(directory: Path, dump_database: str, target: str, expected_db: str, reseal: bool = True,
-                   **overrides: Optional[str]) -> Path:
-    """A real logical dump plus a receipt in the verifier's format, sealed with the production seal function.
+                   pin_database: Optional[str] = None, **overrides: Optional[str]) -> Path:
+    """A real logical dump, its source manifest and a receipt in the verifier's format, sealed with the production seal function.
 
     This is the FAST path used by the many runner tests; the real verifier script (restore + preflight) has its own
     dedicated tests. Facts about the dump come from the production inspector; overrides then craft invalid receipts.
     """
     dump = _dump_of(directory, dump_database)
     facts = backup_evidence.inspect_dump(str(dump), dump_database, _revision_of_database(dump_database), "alembic_version")
+    manifest = _manifest_for(directory, dump, target, expected_db, pin_database)
+    described = _receipt_fields(manifest)
     fields: Dict[str, Optional[str]] = {
-        "RECEIPT_VERSION": "2", "GATE_TARGET": target, "DATABASE": expected_db, "SOURCE_REVISION": _PARENT_OF[target],
+        "RECEIPT_VERSION": "3", "GATE_TARGET": target, "DATABASE": expected_db, "SOURCE_REVISION": _PARENT_OF[target],
         "DUMP_FILE": str(dump), "DUMP_SHA256": facts["DUMP_SHA256"], "DUMP_DBNAME": facts["DUMP_DBNAME"],
-        "DUMP_SERVER_MAJOR": facts["DUMP_SERVER_MAJOR"], "DUMP_CREATED_AT_UTC": facts["DUMP_CREATED_AT_UTC"],
+        "DUMP_SERVER_MAJOR": facts["DUMP_SERVER_MAJOR"], "MANIFEST_FILE": str(manifest),
+        "MANIFEST_SHA256": hashlib.sha256(manifest.read_bytes()).hexdigest(), "PIN_ID": described["PIN_ID"],
+        "SNAPSHOT_AT_UTC": described["SNAPSHOT_AT_UTC"], "RESTORE_DATA_MATCH": "PASS",
         "RESTORE_DATABASE": "vf_restore_verify_test", "RESTORE_REVISION": _PARENT_OF[target],
         "RESTORE_PREFLIGHT": "PASS", "RESTORE_SERVER_MAJOR": facts["DUMP_SERVER_MAJOR"],
         "RESTORE_VERIFIED_AT_UTC": _utc(0), "RECEIPT_SEAL": "x",
@@ -888,6 +940,20 @@ def _receipt_fields(receipt: Path) -> Dict[str, str]:
     return dict(line.split("=", 1) for line in receipt.read_text().splitlines() if line)
 
 
+def _guarded_handoff(directory: Path, database: str, receipt: Optional[Path] = None) -> Dict[str, str]:
+    """What run_guarded_migration.sh hands to the Alembic process (F-02 target identity, F-07 manifest digest chain), built the
+    way the runner builds it: the pin the owner authorized, and the manifest path and digest recorded in the verified receipt.
+    Without a receipt only the target identity is handed over."""
+    pin = _pin_for(directory, database)
+    handoff = {"VF_GUARDED_EXPECTED_DATABASE": database, "VF_GUARDED_TARGET_PIN": pin["AUTHORIZED_TARGET_PIN"],
+               "VF_GUARDED_TARGET_PIN_ID": pin["AUTHORIZED_TARGET_PIN_ID"]}
+    if receipt is not None:
+        fields = _receipt_fields(receipt)
+        handoff.update({"VF_GUARDED_BACKUP_RECEIPT": str(receipt), "VF_GUARDED_BACKUP_MANIFEST": fields["MANIFEST_FILE"],
+                        "VF_GUARDED_BACKUP_MANIFEST_SHA256": fields["MANIFEST_SHA256"]})
+    return handoff
+
+
 def _advisory_lock_objects(database_engine: Engine) -> List[int]:
     """objid of every advisory lock (class 7165) held in this database: 1 = runner session lock, 2 = migration transaction."""
     with database_engine.connect() as connection:
@@ -905,11 +971,16 @@ def _process_alive(pid: int) -> bool:
 
 
 def _direct_guarded_alembic(url, source: str, *args: str) -> subprocess.CompletedProcess:
-    """What the runner executes for the upgrade (same environment variable), without the runner's own guards."""
+    """What the runner executes for the upgrade (same environment variables), without the runner's own guards. For an upgrade
+    the trusted handoff (pin and receipt of a real dump of this database) is supplied exactly as the runner does."""
     environment = dict(os.environ)
     environment.update({"DATABASE_URL": url.render_as_string(hide_password=False), "VF_GUARDED_MIGRATION_FROM": source})
-    return subprocess.run([sys.executable, "-m", "alembic", *args], cwd=str(API_DIR), env=environment,
-                          capture_output=True, text=True, timeout=180)
+    with tempfile.TemporaryDirectory() as scratch:
+        if args[:1] == ("upgrade",):
+            directory, database = Path(scratch), str(url.database)
+            environment.update(_guarded_handoff(directory, database, _make_evidence(directory, database, args[-1], database)))
+        return subprocess.run([sys.executable, "-m", "alembic", *args], cwd=str(API_DIR), env=environment,
+                              capture_output=True, text=True, timeout=180)
 
 
 def _locks_released(database_engine: Engine, seconds: float = 5.0) -> bool:
@@ -986,9 +1057,12 @@ class _Guarded:
         environment.update({"MIGRATION_PYTHON": str(self.stub), "STUB_LOG": str(self.log),
                             "STUB_COUNTS": str(self.dir / "stub-count"), "REQUIRE_DATA_API_ROLES": "no",
                             "STUB_PATCH_SCRIPT": str(self.patch_script)})
+        # Some refused-invocation tests name a database that does not exist: nothing can be pinned from it.
+        pinned = pg_database if _database_exists(pg_database) else (evidence_dump_from or pg_database)
+        environment.update(_pin_for(self.dir, pinned))
         if len(args) == 2 and args[0] in (E9A_REVISION, E10_REVISION):
-            environment["BACKUP_EVIDENCE_FILE"] = str(
-                _make_evidence(self.dir, evidence_dump_from or pg_database, args[0], args[1], **(evidence or {})))
+            environment["BACKUP_EVIDENCE_FILE"] = str(_make_evidence(
+                self.dir, evidence_dump_from or pg_database, args[0], args[1], pin_database=pinned, **(evidence or {})))
         if url_engine is not None:
             environment["DATABASE_URL"] = _url_of(url_engine).render_as_string(hide_password=False)
         for key, value in (env or {}).items():
@@ -1156,6 +1230,8 @@ def test_an_unreachable_server_stops_before_any_migration(guarded: _Guarded, e6_
     ((E9A_REVISION, "KEEP"), {"PGUSER": None}),
     ((E9A_REVISION, "KEEP"), {"PGDATABASE": None}),
     ((E9A_REVISION, "KEEP"), {"BACKUP_EVIDENCE_FILE": None}),
+    ((E9A_REVISION, "KEEP"), {"AUTHORIZED_TARGET_PIN": None}),
+    ((E9A_REVISION, "KEEP"), {"AUTHORIZED_TARGET_PIN_ID": None}),
     ((E9A_REVISION, "KEEP"), {"MIGRATION_PYTHON": "/nonexistent/python"}),
     ((E9A_REVISION, "KEEP"), {"ALLOW_INSECURE_LOCAL_TEST": None}),                  # the stub interpreter is test-only
     ((E9A_REVISION, "KEEP"), {"PGHOST": "db.example.invalid"}),                      # ... and local-only
@@ -1216,9 +1292,14 @@ def test_a_missing_receipt_file_stops_before_any_migration(guarded: _Guarded, e6
     ({"DUMP_SHA256": "0" * 64}, "SHA-256"),
     ({"DUMP_FILE": "relative.dump"}, "absolute"),
     ({"DUMP_FILE": "/nonexistent/missing.dump"}, "missing or unreadable"),
-    ({"DUMP_CREATED_AT_UTC": "not-a-time"}, "UTC timestamp"),
-    ({"DUMP_CREATED_AT_UTC": "STALE", "RESTORE_VERIFIED_AT_UTC": "STALE"}, "older than 24 hours"),
-    ({"DUMP_CREATED_AT_UTC": "FUTURE", "RESTORE_VERIFIED_AT_UTC": "FUTURE"}, "inconsistent"),
+    ({"SNAPSHOT_AT_UTC": "not-a-time"}, "UTC timestamp"),
+    ({"SNAPSHOT_AT_UTC": "STALE", "RESTORE_VERIFIED_AT_UTC": "STALE"}, "older than 24 hours"),
+    ({"SNAPSHOT_AT_UTC": "STALE"}, "older than 24 hours"),                     # re-verifying an old backup does not renew it
+    ({"SNAPSHOT_AT_UTC": "FUTURE", "RESTORE_VERIFIED_AT_UTC": "FUTURE"}, "inconsistent"),
+    ({"PIN_ID": "0" * 16}, "authorized target"),
+    ({"RESTORE_DATA_MATCH": "FAIL"}, "equals the source snapshot"),
+    ({"MANIFEST_SHA256": "0" * 64}, "manifest changed"),
+    ({"MANIFEST_FILE": "/nonexistent/source.manifest"}, "missing or unreadable"),
     ({"RESTORE_VERIFIED_AT_UTC": "BEFORE_DUMP"}, "inconsistent"),
     ({"DUMP_SERVER_MAJOR": "9"}, "DUMP_SERVER_MAJOR"),                         # claims another server version than the dump
     ({"UNKNOWN_FIELD": "x"}, "unknown, duplicate or malformed"),
@@ -1460,7 +1541,8 @@ def _shims(directory: Path, **scripts: str) -> Path:
 def _verify(directory: Path, dump: Path, gate: str, expected_db: str, receipt: Path,
             env: Optional[Dict[str, Optional[str]]] = None, shims: Optional[Path] = None,
             socket_mode: bool = False) -> subprocess.CompletedProcess:
-    return subprocess.run([str(VERIFIER), gate, expected_db, str(dump), str(receipt)],
+    manifest = _manifest_for(directory, dump, gate, expected_db)
+    return subprocess.run([str(VERIFIER), gate, expected_db, str(dump), str(manifest), str(receipt)],
                           env=_verifier_environment(directory, env, shims, socket_mode), capture_output=True, text=True,
                           timeout=240, stdin=subprocess.DEVNULL)
 
@@ -1636,8 +1718,10 @@ def test_sr05_an_interrupted_verifier_still_drops_the_database_it_created(guarde
     shims = _shims(guarded.dir, pg_restore='case "$*" in *--dbname*) touch "$(dirname "$0")/restoring"; sleep 60;; *) exec "$REAL" "$@";; esac')
     receipt = guarded.dir / "receipt.env"
     leftovers = _throwaway_databases()
+    dump = _dump_of(guarded.dir, e6_db[0])
+    manifest = _manifest_for(guarded.dir, dump, E9A_REVISION, e6_db[0])
     process = subprocess.Popen(
-        [str(VERIFIER), E9A_REVISION, e6_db[0], str(_dump_of(guarded.dir, e6_db[0])), str(receipt)],
+        [str(VERIFIER), E9A_REVISION, e6_db[0], str(dump), str(manifest), str(receipt)],
         env=_verifier_environment(guarded.dir, shims=shims), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         stdin=subprocess.DEVNULL, start_new_session=True)
     try:
@@ -2051,9 +2135,10 @@ def test_a_failing_alembic_upgrade_never_echoes_connection_details(guarded: _Gua
 
 def test_the_runbooks_reference_only_existing_executable_tools_and_no_hand_typed_receipt() -> None:
     operations = API_DIR.parents[1] / "docs" / "operations"
-    for script in ("run_guarded_migration.sh", "verify_backup_restore.sh", "run_readonly_check.sh"):
+    for script in ("run_guarded_migration.sh", "verify_backup_restore.sh", "run_readonly_check.sh", "create_target_pin.sh",
+                   "take_backup.sh"):
         assert os.access(SQL_DIR / script, os.X_OK), script
-    for module in ("backup_evidence.py", "hold_migration_lock.py"):
+    for module in ("backup_evidence.py", "hold_migration_lock.py", "source_evidence.py"):
         assert (SQL_DIR / module).is_file(), module
     for script in ("run_guarded_migration.sh", "verify_backup_restore.sh"):
         assert subprocess.run(["bash", "-n", str(SQL_DIR / script)]).returncode == 0

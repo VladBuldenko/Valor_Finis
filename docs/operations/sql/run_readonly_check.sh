@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Read-only production verification runner (VF-020E10 OPS-02).
 #
-# Usage:   run_readonly_check.sh <e9a_preflight|e9a_postcheck|e10_preflight|e10_postcheck> <expected_database_name>
+# Usage:   run_readonly_check.sh <check> <expected_database_name>
+#          <check> is one of e9a_preflight e9a_postcheck e10_preflight e10_postcheck
+#          c002_preflight c002_postcheck (revision b8e2c5d1f739) g002c1_preflight g002c1_postcheck (e4a8c2d91b36)
+#          g002c2_preflight g002c2_postcheck (a3f9d7c25e84)
 #
 # Run it ONLY for a gate the owner has authorized in writing. It never prints
 # credentials. Credentials come ONLY from the libpq environment of the calling shell
@@ -17,6 +20,9 @@
 #   DATA_API_ROLES                default anon,authenticated,service_role
 #   REQUIRE_DATA_API_ROLES        default yes; 'no' ONLY for a local database without them
 #   ALLOW_INSECURE_LOCAL_TEST=1   allow a non-TLS connection to localhost (tests only)
+#   HISTORY_BASELINE              the v2 baseline printed by the preflight of the same gate (INFO row history_baseline);
+#                                 only the guarded runner passes it. A postcheck compares against it when it is set, and
+#                                 reports its comparison rows as INFO when it is not (a bare postcheck is weaker).
 #
 # Safety: the session is READ ONLY at three levels (default_transaction_read_only,
 # BEGIN READ ONLY in the script, no write statement in the scripts), with bounded
@@ -34,13 +40,14 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 refuse() { echo "REFUSED: $1" >&2; exit 64; }
 
-[ "$#" -eq 2 ] || refuse "usage: run_readonly_check.sh <e9a_preflight|e9a_postcheck|e10_preflight|e10_postcheck> <expected_database_name>"
+[ "$#" -eq 2 ] || refuse "usage: run_readonly_check.sh <check> <expected_database_name> (see the header for the checks)"
 
 CHECK="$1"
 EXPECTED_DB="$2"
 
 case "$CHECK" in
     e9a_preflight|e9a_postcheck|e10_preflight|e10_postcheck) ;;
+    c002_preflight|c002_postcheck|g002c1_preflight|g002c1_postcheck|g002c2_preflight|g002c2_postcheck) ;;
     *) refuse "unknown check '$CHECK'" ;;
 esac
 
@@ -80,6 +87,13 @@ elif [ "$REQUIRE_ROLES" = "no" ] || [ "$DATA_API_ROLES" != "anon,authenticated,s
     [[ "$EXPECTED_DB" == *_test ]] || refuse "weakened privilege checks are allowed only for a database whose name ends in _test"
 fi
 [[ "$DATA_API_ROLES" =~ ^[a-z_]+(,[a-z_]+)*$ ]] || refuse "DATA_API_ROLES must be a comma separated list of role names"
+# The baseline is only ever produced by a preflight of this tool and handed over by the guarded runner; anything else is refused
+# (it also keeps the value free of quotes and whitespace).
+HISTORY_BASELINE="${HISTORY_BASELINE:-}"
+if [ -n "$HISTORY_BASELINE" ]; then
+    [[ "$HISTORY_BASELINE" =~ ^v2\;cutoff=[0-9]+(\;[a-z_]+=[0-9]+/-?[0-9]+/-?[0-9]+/[0-9a-f]{32}/[0-9a-f]{32})+$ ]] || refuse "HISTORY_BASELINE is not a v2 baseline"
+    case "$CHECK" in *_postcheck) ;; *) refuse "HISTORY_BASELINE belongs to a postcheck" ;; esac
+fi
 [[ "$APP_ROLE" =~ ^[A-Za-z0-9_.-]+$ ]] || refuse "APP_ROLE contains unexpected characters"
 [ "$REQUIRE_ROLES" = "yes" ] || [ "$REQUIRE_ROLES" = "no" ] || refuse "REQUIRE_DATA_API_ROLES must be yes or no"
 
@@ -95,7 +109,7 @@ trap 'rm -f "$ERR_FILE"' EXIT
 
 OUT="$(psql -X -q -v ON_ERROR_STOP=1 \
     -v "expected_db=$EXPECTED_DB" -v "app_role=$APP_ROLE" \
-    -v "data_api_roles=$DATA_API_ROLES" -v "require_roles=$REQUIRE_ROLES" \
+    -v "data_api_roles=$DATA_API_ROLES" -v "require_roles=$REQUIRE_ROLES" -v "history_baseline=$HISTORY_BASELINE" \
     -P pager=off -P footer=off -f "$DIR/$CHECK.sql" </dev/null 2>"$ERR_FILE")"
 STATUS=$?
 

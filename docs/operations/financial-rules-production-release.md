@@ -124,12 +124,12 @@ classified. **STOP:** connectivity fails or the cause is unexplained: fix that f
 ## 5. Gate B - E9A backup and restore verification
 
 **Entry:** Gate A PASS with `e9a_preflight` PASS; written authorization B.
-**Procedure and evidence:** [e9a-production-migration.md](e9a-production-migration.md) section 4: logical dump,
-SHA-256, `pg_restore --list`, restore into a throwaway `*_test` database, `e9a_preflight` on the restored copy, and
-the sealed receipt that `verify_backup_restore.sh` produces after performing the restore and the restored-copy preflight
-(same section). Gate B authorization must also state the owner's acceptance of the residual risk that software cannot prove the
-dump came from the production *server* (E9A runbook section 4) and of the limits of the local-server proof; without that acceptance the gate stays BLOCKED.
-**PASS:** the checksum verifies, the restore completes, and the restored `row_count:*` rows equal production's.
+**Procedure and evidence:** [e9a-production-migration.md](e9a-production-migration.md) section 4: the owner's authorized
+target pin, `take_backup.sh` (dump and source manifest of one snapshot) and `verify_backup_restore.sh` (restore into a
+throwaway `*_test` database, comparison of every `public` table with the manifest, `e9a_preflight` on the restored copy,
+sealed receipt). Gate B authorization must quote the `PIN_ID` and state the owner's acceptance of the residual risks listed
+in section 4.4 of that runbook; without that acceptance the gate stays BLOCKED.
+**PASS:** the verifier writes the receipt.
 **STOP:** any mismatch or error. **Recovery:** delete the local copies per the owner's retention rule; nothing in
 production changed. **Notes:** provider snapshots/PITR are additional, UNKNOWN until checked, and do not replace
 the verified dump.
@@ -139,8 +139,8 @@ the verified dump.
 **Entry:** Gate B PASS; a fresh `e9a_preflight` PASS in the same window; written authorization C naming revision
 `a7c3e91d5b24`; a maintenance moment with low write traffic on `financial_rules`.
 **Procedure:** [e9a-production-migration.md](e9a-production-migration.md) section 5: only
-`BACKUP_EVIDENCE_FILE=<receipt> ./run_guarded_migration.sh a7c3e91d5b24 <db>`, which fails closed (backup evidence,
-endpoint proof, `alembic current`, preflight, and a repeat of the proof and revision) before the exact-revision upgrade
+`BACKUP_EVIDENCE_FILE=<receipt> AUTHORIZED_TARGET_PIN=<pin> AUTHORIZED_TARGET_PIN_ID=<id> ./run_guarded_migration.sh a7c3e91d5b24 <db>`,
+which fails closed (backup evidence, endpoint proof, authorized target, `alembic current`, preflight, and a repeat of the proof and revision) before the exact-revision upgrade
 and verifies afterwards; never a hand-typed `alembic upgrade`, never `head`.
 **PASS:** the runner exits 0. **STOP:** exit 11 (nothing changed), 12 (upgrade failed, nothing committed) or 13
 (migrated but a post-check failed: report); re-verify with the preflight and stop. **Recovery:** the migration is one transaction; see the E9A runbook section 8 for what a
@@ -169,7 +169,8 @@ grant together with C but must name; a later re-run needs A.
 **Entry:** Gate E PASS; a fresh `e10_preflight` PASS immediately before; written authorization F naming revision
 `c4d8a2f6e193`.
 **Procedure:** [e10-production-migration.md](e10-production-migration.md) section 3
-only `BACKUP_EVIDENCE_FILE=<pre-E10 receipt> ./run_guarded_migration.sh c4d8a2f6e193 <db>` (same guards and exit codes). No lock on an existing table is taken.
+only `BACKUP_EVIDENCE_FILE=<pre-E10 receipt> AUTHORIZED_TARGET_PIN=<pin> AUTHORIZED_TARGET_PIN_ID=<id> ./run_guarded_migration.sh c4d8a2f6e193 <db>`
+(same guards and exit codes). The revision locks no existing table; the runner's data guard blocks writes until the commit.
 **PASS:** the runner exits 0. **STOP:** exit 11, 12 or 13; verify with the preflight and stop. **Recovery:** see the E10 runbook
 section 6; a downgrade is safe only after the dispatcher is disabled or switched to
 `RULE_DISPATCHER_ALERT_PROGRESS=off` and no run is active.
@@ -288,3 +289,43 @@ read-only session, for example `PGOPTIONS='-c default_transaction_read_only=on -
 
 **The system is not ready for production activation.** The next required step is the owner's authorization of
 Gate A.
+
+## 15. Maintenance window and recovery point (all five migration gates)
+
+The five pending revisions (`a7c3e91d5b24`, `c4d8a2f6e193`, `b8e2c5d1f739`, `e4a8c2d91b36`, `a3f9d7c25e84`) are applied
+in **one maintenance window with application writes paused**. There is no rolling or online variant. Each gate keeps its
+own authorization, backup, receipt and runner call.
+
+**Recovery point.** For schema `public` it is the snapshot of the gate's own backup. The migration does not start unless
+**every** `public` table still equals that snapshot (`VF_MIGRATION_BACKUP_STALE` names the tables), so nothing written to
+`public` before the gate can be missing from its backup. Writes made after the pause is lifted are not in any of these
+backups. `auth`, `storage` (receipt files), roles and provider settings are **not** covered: before the window, the owner
+records from the provider dashboard which backups or point-in-time recovery exist and the time of the latest one, or
+accepts in writing that there is none.
+
+**Before the window (read only):**
+1. Gate A (section 4). Record the deployed SHA, the auto-deploy setting and the current revision. If the deployed build is
+   `main` and the revision is older than `a3f9d7c25e84`, the income, expense, analytics and future obligation endpoints are
+   expected to be answering 500 already.
+2. Turn automatic deploys off until the window is closed.
+3. Agree a hard end time with the owner (proposal: 60 minutes for all five gates) and who may extend it.
+4. Check the tools: `psql` and `pg_dump` at least as new as the server, a local PostgreSQL restore server, and the target pin.
+
+**Pause writes:** suspend the web service; confirm that no cron job runs the dispatcher; do not edit data in the provider's
+table editor or SQL editor. Sign-in traffic may continue: it writes `auth`, which these revisions do not touch. The pause
+is not taken on trust: the guard fails the gate if any `public` table changed after the backup, and a session holding a
+lock for more than 5 s fails it too.
+
+**Run**, for each gate in order: preflight, `take_backup.sh`, `verify_backup_restore.sh`, `run_guarded_migration.sh`.
+Writes stay paused between gates and until the last post-check has passed.
+
+**Stop rules.** Exit 11 or 12: that gate changed nothing. Exit 14: verify the revision with the preflight first. Exit 13:
+the schema is migrated but a post-check did not pass; keep writes paused, investigate, never downgrade or rerun on that
+basis alone. At the hard end time, finish the running gate and start no new one. In every case record the revision the
+database is left at before resuming the service; the deployed build needs `a3f9d7c25e84` for all of its endpoints.
+
+**Recovery.** A failed upgrade is one transaction and needs no restore. Restoring a dump into production is not part of
+this procedure: it is a separate decision with its own authorization.
+
+**Resume:** restore the service, check accounts, expenses, income, analytics and future obligations with an authorized
+user, then turn automatic deploys back on.

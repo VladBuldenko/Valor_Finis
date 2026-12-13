@@ -12,8 +12,8 @@ databases (see "Validation evidence").
 | Revision / parent | `a7c3e91d5b24` / `e0503e9ca9d3` (E6 execution schema) |
 | Creates | table `public.rule_alerts` (11 columns), 9 constraints (pkey, composite FK to `financial_rules(id, user_id)` with `ON DELETE SET NULL (rule_id)`, `uq_rule_alerts_alert_key`, 6 CHECKs), 4 indexes besides the pkey index (see post-check), nothing else |
 | PostgreSQL requirement | 15 or newer (`SET NULL (column list)`); production is 17.x |
-| Lock on existing tables | `LOCK TABLE financial_rules IN SHARE ROW EXCLUSIVE MODE` for the whole (sub-second) transaction. Reads continue; INSERT/UPDATE/DELETE on `financial_rules` wait. The migration sets **no** lock timeout itself: the operator must. |
-| Existing data | not read, not changed, no backfill |
+| Lock on existing tables | `LOCK TABLE financial_rules IN SHARE ROW EXCLUSIVE MODE` for the whole (sub-second) transaction. Reads continue; INSERT/UPDATE/DELETE on `financial_rules` wait. Through the guarded runner `env.py` sets the 5 s lock timeout and the data guard additionally blocks writes to every existing `public` table until the commit (section 5). |
+| Existing data | not changed, no backfill (the data guard reads it to prove that) |
 | Data API privileges | `REVOKE ALL PRIVILEGES ON TABLE rule_alerts` from `anon`, `authenticated`, `service_role`, guarded by a `pg_roles` existence check |
 | Transactions | one transaction (transactional DDL): a failure or a lock timeout commits nothing |
 | Downgrade | locks `financial_rules` and `rule_alerts` in ACCESS EXCLUSIVE mode, **refuses if any alert row exists**, drops the indexes and the table. It re-grants nothing. |
@@ -61,72 +61,78 @@ using a role that may read all session statistics (membership in `pg_read_all_st
 authorization); there is no override.
 `STOP` with revision `a7c3e91d5b24` means E9A is already applied: do not migrate, go to the post-check (Gate D).
 
-## 4. Step 2 - backup and restore verification (authorization B)
+## 4. Step 2 - authorized target, backup and restore verification (authorization B)
 
-Backup requirement: a **logical dump taken now, verified by an actual restore**. Provider snapshots or PITR are
-additional protection only; their state is UNKNOWN until checked in the Supabase dashboard and they do not replace
-this step.
+Backup requirement: a **logical dump taken now by `take_backup.sh`, verified by an actual restore**. Provider snapshots or
+PITR are additional protection only; their state is UNKNOWN until checked in the Supabase dashboard and they do not
+replace this step. This section applies to **every** gate; only the revision argument and the file names change.
+
+### 4.1 Authorized target pin (once per database, by the owner)
+
+Agreement between `PG*` and `DATABASE_URL` authorizes nothing: both can point at the same wrong database. The owner
+records the one database that may be backed up and migrated. Before running it, check in the provider's dashboard that
+`PGHOST` is that project's endpoint (that check is the human part; no tool can know which database "production" is).
+Use the **same host and port** later in `PG*` and in `DATABASE_URL`.
+
+```bash
+cd docs/operations/sql
+env -u DATABASE_URL ./create_target_pin.sh <production_database_name> "$BACKUP_DIR/vf_production.pin"
+```
+
+It prints `PIN_ID=<16 hex>`. The owner quotes that id in the written authorization. Every later step needs
+`AUTHORIZED_TARGET_PIN=<pin file>` and `AUTHORIZED_TARGET_PIN_ID=<that id>`; there is no override flag. The pin records:
+a hash of host and port, database name and oid, the cluster's system identifier (`pg_control_system()`; a role that may
+not execute it cannot create or check a pin), the server major version and a hash of the ids of the 20 oldest income and
+expense records. A restored, cloned or recreated database, another project or another endpoint is refused. If one of
+those oldest records is deleted on purpose, a new pin and a new authorization are required.
+
+### 4.2 Backup and source manifest (one snapshot)
 
 ```bash
 umask 077
 BACKUP_DIR=<encrypted location outside the repository>
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 FILE="$BACKUP_DIR/vf_e9a_pre_${STAMP}_rev_e0503e9ca9d3.dump"
-pg_dump --format=custom --schema=public --file="$FILE"          # connection from PG* variables only
-shasum -a 256 "$FILE" > "$FILE.sha256" && shasum -a 256 -c "$FILE.sha256"
-pg_restore --list "$FILE" | head -n 40        # must list financial_rules, rule_executions, alembic_version
+MANIFEST="$FILE.manifest"
+export AUTHORIZED_TARGET_PIN="$BACKUP_DIR/vf_production.pin" AUTHORIZED_TARGET_PIN_ID=<id quoted in the authorization>
+env -u DATABASE_URL ./take_backup.sh a7c3e91d5b24 <production_database_name> "$FILE" "$MANIFEST"
 ```
 
-`pg_dump` must be at least as new as the server (production 17.x). The dump holds customer data: encrypt it at
+It checks the pin before reading any table, then, in one `REPEATABLE READ READ ONLY` transaction, exports a snapshot, runs
+`pg_dump --snapshot` on it and computes a row count and a full-row digest of **every table of schema `public`**. Dump and
+manifest therefore describe the same instant even while users keep writing. The manifest also records the source
+revision, the pin id, the **server's** time of the snapshot and the dump's SHA-256. It holds counts and digests only, no
+record content. A dump taken any other way (including a hand-typed `pg_dump`) has no manifest and cannot be verified.
+
+`pg_dump` and `psql` must be at least as new as the server (production 17.x). The dump holds customer data: encrypt it at
 rest, restrict access, never commit, attach or upload it, and delete it according to the owner's retention rule.
 
-Restore validation on a **throwaway local database whose name ends in `_test`** (never production). Run it in a
-**fresh subshell that first removes every production connection variable**, so it cannot reach the production
-server by accident (`createdb` and `pg_restore` write to whatever server the variables name):
+### 4.3 Verified restore and receipt
+
+Do not type a receipt. Run the verifier on your LOCAL machine against a LOCAL disposable PostgreSQL server (never
+production); it performs the restore, the data comparison and the read-only preflight itself and writes the sealed receipt
+only when everything passed:
 
 ```bash
-( set -e
-  unset PGPASSWORD PGPASSFILE PGPASSCOMMAND PGSERVICE PGSERVICEFILE PGHOSTADDR PGOPTIONS PGSSLMODE PGSSLROOTCERT \
-        PGSSLCERT PGSSLKEY PGTARGETSESSIONATTRS PGDATABASE DATABASE_URL
-  export PGHOST=localhost PGPORT=5432 PGUSER="<local superuser name>"      # the LOCAL server and its own credentials
-  # Prove the target really is this machine before anything is created or restored:
-  case "$(psql -X -Atc "SELECT coalesce(host(inet_server_addr()), 'socket')" postgres)" in
-      127.0.0.1|::1|socket) ;;
-      *) echo "not a local server: aborting" >&2; exit 1 ;;
-  esac
-  createdb vf_restore_verify_test
-  trap 'dropdb --if-exists vf_restore_verify_test' EXIT      # the throwaway copy never outlives this subshell
-  # --clean --if-exists: the new database already has an empty `public` schema that the dump recreates
-  pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error --dbname=vf_restore_verify_test "$FILE"
-  PGDATABASE=vf_restore_verify_test REQUIRE_DATA_API_ROLES=no PGSSLMODE=disable ALLOW_INSECURE_LOCAL_TEST=1 \
-    ./run_readonly_check.sh e9a_preflight vf_restore_verify_test )
-```
-
-The local server must be at least as new as the dump's server major version (a PG 17 dump can fail to restore on
-PG 16). `--schema=public` covers the application tables and `alembic_version`; it does **not** contain the
-`auth` and `storage` schemas (accounts, receipt files) or roles, and `--no-acl` on restore drops the ACLs, so a
-real disaster recovery needs those from the provider's own backups. This dump is a verified application-data
-backup, not a full-project backup.
-
-**Verified restore and receipt (replaces any hand-written evidence).** Do not type a receipt. Run the verifier on your
-LOCAL machine against a LOCAL disposable PostgreSQL server (never production); it performs the restore and the read-only
-preflight itself and writes the sealed receipt only when everything passed:
-
-```bash
+RECEIPT="$BACKUP_DIR/vf_e9a_pre_${STAMP}.receipt.env"
 RESTORE_PGHOST=<local Unix socket directory, e.g. /tmp> RESTORE_PGDATA=<that local server's data directory> \
 RESTORE_PGUSER=<local role allowed to CREATE DATABASE> \
-  ./verify_backup_restore.sh a7c3e91d5b24 <production_database_name> "$FILE" "$BACKUP_DIR/vf_e9a_pre_${STAMP}.receipt.env"
+  ./verify_backup_restore.sh a7c3e91d5b24 <production_database_name> "$FILE" "$MANIFEST" "$RECEIPT"
 ```
 
-It (1) inspects the dump: the archive header must name the expected database, its `alembic_version` DATA must hold
-exactly `e0503e9ca9d3`, the required tables must be listed, the SHA-256 is computed; (2) creates a throwaway
+It (1) inspects the dump (archive database name, `alembic_version` data equal to `e0503e9ca9d3`, required tables,
+SHA-256) and the manifest (seal, gate, revision, exact archive, snapshot younger than 24 hours); (2) creates a throwaway
 `vf_restore_*_test` database on the local server, using only `RESTORE_PG*` (every `PG*` and `DATABASE_URL` variable of
-your shell is dropped, so production cannot be reached by accident); (3) restores into it with `pg_restore --clean --if-exists --exit-on-error`;
-(4) reads the restored revision back; (5) runs `e9a_preflight` on the restored copy, which must PASS; (6) writes the receipt
-to a pending file, drops the throwaway database **and checks that the drop succeeded**, and only then moves the receipt into
-place (mode 600): if the drop fails there is no receipt, the exit status is 1 and the message names the database for manual
-investigation. The verifier drops a database only if **it created it** (a failed `createdb`, e.g. because the name exists,
-never leads to a `dropdb`), and also cleans up on interruption (INT, TERM, HUP).
+your shell is dropped, so production cannot be reached by accident); (3) restores into it with
+`pg_restore --clean --if-exists --exit-on-error`; (4) reads the restored revision back and requires **every `public` table
+to have exactly the row count and digest of the source manifest** (an omitted, truncated or altered table is named and
+rejected; an empty table matches as 0 rows); (5) runs `e9a_preflight` on the restored copy, which must PASS; (6) writes the
+receipt to a pending file, drops the throwaway database **and checks that the drop succeeded**, and only then moves the
+receipt into place (mode 600): if the drop fails there is no receipt, the exit status is 1 and the message names the
+database for manual investigation. The verifier drops a database only if **it created it**, and also cleans up on
+interruption (INT, TERM, HUP).
+
+The local server must be at least as new as the dump's server major version (a PG 17 dump can fail to restore on PG 16).
 
 **Local-server proof (before anything is created).** "localhost" can be an SSH tunnel to a remote server and scrubbing the
 environment does not prove where a server is, so the verifier requires a Unix socket directory by default (TCP to
@@ -136,23 +142,35 @@ time equal (±2 s) to the start time the reached server reports. A tunnel to a r
 removed automatically:** a remote server forwarded onto this machine's socket whose start time matches a local postmaster
 to the second would pass; the operator remains responsible for using a genuinely local disposable server.
 
-**What is machine-verified, and what is not.** Verified: the dump is intact, belongs to the expected database name
-(archive metadata), holds the required source revision, restores completely, and the restored copy passes the
-preflight; the runner re-inspects the dump at migration time and refuses an unsealed, edited, hand-written, stale
-(older than 24 h), wrong-gate or wrong-database receipt. **Not verifiable by software:** that the dump came from the
-*production server* rather than another server holding a same-named database at the same revision (PostgreSQL archives
-record the database name, not the server), and the receipt seal is a checksum, not a signature: a dishonest operator can
-forge it. The owner's written authorization for Gate B/E must therefore accept this residual risk explicitly; until it
-does, the release stays BLOCKED. This procedure gives no automated guarantee that a restore of *production* succeeded:
-it proves a restore of **this file** works.
+**Age.** The 24-hour limit is measured from the server time of the snapshot, recorded in the sealed manifest. File
+modification times are never consulted: copying or touching a file does not make a backup newer, and verifying an old
+backup again does not either.
 
-**PASS:** the dump is non-trivial, the checksum verifies, the restore completes without errors, and the restored
-copy passes `e9a_preflight`, and its `row_count:*` rows equal the production counts **at dump time**. Production is
-live: if users wrote between the preflight and the dump, small differences are expected. Take the production
-counts immediately before the dump, explain every difference by traffic in that gap, and when a core table
-(`financial_rules`, `rule_executions`, `goal_transactions`) differs unexplainedly, repeat in a quieter moment
-(or take the counts and the dump from one snapshot with `pg_dump --snapshot`). Never wave a difference through.
-**STOP:** any mismatch, restore error, missing table or unverifiable checksum.
+### 4.4 Residual risks the owner must accept in writing
+
+Machine-verified: the connected database matched the authorized pin when the snapshot was taken and again immediately
+before the upgrade; the archive restores; every `public` table of the restored copy equals the snapshot; the evidence is
+bound to one gate and is younger than 24 hours. **Not** guaranteed, and the written authorization for Gate B/E must accept
+it explicitly (until it does, the release stays BLOCKED):
+
+- **The seals are checksums, not signatures.** Pin, manifest and receipt can be forged or regenerated, including their
+  times, by anyone who controls the operator's machine. They catch mistakes and mismatched files, not a dishonest operator.
+- **Creating the pin is a human decision.** A pin created against the wrong database authorizes the wrong database. When
+  `income` and `expenses` are empty the data anchors add no evidence.
+- **Records written after the migration are not in the backup.** The migration stops if **any** `public` table differs
+  from the snapshot, so writes between the backup and the gate cannot go unnoticed; `auth` and `storage` are not compared.
+  Run the gate in the maintenance window of
+  [financial-rules-production-release.md](financial-rules-production-release.md) section 15.
+- **Digests are 64-bit hash sums**, designed to detect accidents, not deliberate collisions. Sequence values, views,
+  functions, grants and other schema objects are not part of the data comparison.
+- **Scope.** `--schema=public` covers the application tables and `alembic_version`; it does **not** contain the `auth` and
+  `storage` schemas (accounts, receipt files) or roles, and `--no-acl` on restore drops the ACLs, so a real disaster
+  recovery needs those from the provider's own backups. This is a verified application-data backup, not a full-project
+  backup.
+- **Local-server proof** limits as stated in 4.3. The operator's clock and the server's must agree within 5 minutes.
+
+**PASS:** `take_backup.sh` and the verifier both exit 0 and the receipt exists.
+**STOP:** any other result. Never edit or regenerate evidence to get past a STOP.
 
 ## 5. Step 3 - the exact upgrade (authorization C, naming `a7c3e91d5b24`)
 
@@ -161,7 +179,9 @@ With the libpq `PG*` variables (the same ones the preflight used) and `DATABASE_
 into the operator's shell (no echo), from `docs/operations/sql`:
 
 ```bash
-BACKUP_EVIDENCE_FILE="$RECEIPT" ./run_guarded_migration.sh a7c3e91d5b24 <production_database_name>
+BACKUP_EVIDENCE_FILE="$RECEIPT" AUTHORIZED_TARGET_PIN="$BACKUP_DIR/vf_production.pin" \
+AUTHORIZED_TARGET_PIN_ID=<id quoted in the authorization> \
+  ./run_guarded_migration.sh a7c3e91d5b24 <production_database_name>
 ```
 
 The runner moves one existing database between two exact revisions; it is **never a bootstrap** (an empty or unmigrated
@@ -169,11 +189,13 @@ database is refused) and staging databases are built by the separate staging-onl
 (`docs/mvp/mvp-ops03-and-staging-prerequisites.md` section 2.5). The runner applies exactly the named revision and **never reaches `alembic upgrade` unless every guard passed**.
 There is no override flag. In this order it requires:
 
-1. a valid environment (`PGSERVICE`, `PGSERVICEFILE`, `PGHOSTADDR` refused; `PGDATABASE` equal to the expected name; `psql`, `pg_restore` and `BACKUP_EVIDENCE_FILE` present; TLS required for both connection paths, so a `DATABASE_URL` with `sslmode` disable, allow or prefer is refused; `MIGRATION_PYTHON` and weakened TLS are refused unless every test-mode condition holds: `ALLOW_INSECURE_LOCAL_TEST=1`, local `PGHOST` and `DATABASE_URL` hosts, and an expected database whose name ends in `_test`: a real database never qualifies);
+1. a valid environment (`PGSERVICE`, `PGSERVICEFILE`, `PGHOSTADDR` refused; `PGDATABASE` equal to the expected name; `psql`, `pg_restore`, `BACKUP_EVIDENCE_FILE`, `AUTHORIZED_TARGET_PIN` and `AUTHORIZED_TARGET_PIN_ID` present; TLS required for both connection paths, so a `DATABASE_URL` with `sslmode` disable, allow or prefer is refused; `MIGRATION_PYTHON` and weakened TLS are refused unless every test-mode condition holds: `ALLOW_INSECURE_LOCAL_TEST=1`, local `PGHOST` and `DATABASE_URL` hosts, and an expected database whose name ends in `_test`: a real database never qualifies);
 2. **backup evidence** (section 4): a receipt produced by `verify_backup_restore.sh` (seal valid, bound to this target,
-   database and source revision), the dump re-inspected (archive database name, `alembic_version` data, required tables,
-   SHA-256), dump and restore verification younger than 24 hours, and the dump's server major version equal to the live
-   server's (no database is contacted for the file checks);
+   database, source revision and authorized pin id), the dump re-inspected (archive database name, `alembic_version` data,
+   required tables, SHA-256), the source manifest unchanged, snapshot and restore verification younger than 24 hours, and
+   the dump's server major version equal to the live server's (no database is contacted for the file checks). Right after
+   the endpoint proof below, and again immediately before the upgrade, the connected database must match the **authorized
+   target pin** (section 4.1);
 3. an **endpoint proof**: the `PG*` path and the `DATABASE_URL` path must return the identical fingerprint (database
    oid, postmaster start time, database name, role) and both must report `lock_timeout = 5s` and
    `statement_timeout = 1min`. A different server or database, or an endpoint that dropped the startup options (some
@@ -204,11 +226,35 @@ There is no override flag. In this order it requires:
    Ordinary Alembic commands (without the variable) are unchanged. Hand-run Alembic is not serialized: it is forbidden;
 8. the read-only `e9a_postcheck` returning PASS.
 
+**Data guard inside the migration transaction** (`app/db/migration_integrity.py`, all gates). Before the DDL every existing
+`public` table is locked against writes until the commit (reads continue, except on tables the revision alters) and must
+equal the backup snapshot (`VF_MIGRATION_BACKUP_STALE`: confirm the write pause and take a new backup), and every
+pre-existing column of every pre-existing row is digested; after the DDL the digests must be identical
+(`VF_MIGRATION_DATA_CHANGED`: rolled back, stop and investigate). Consequences: **application writes wait while a gate
+runs** (bounded by the 60 s statement timeout), a writer that holds a lock on any table for more than 5 s makes the gate
+fail without a change, and a deadlock with a multi-table application transaction could abort that request or the
+migration. Run every gate in a quiet window.
+
+**The migration connection verifies the target and the backup again** (`app/db/migration_trust.py`, all gates). Alembic opens
+its own connection after the runner's checks, so before the advisory lock, any state capture or any DDL, `env.py` proves on
+**that** connection, inside the migration transaction, that it reached the database the owner authorized: the endpoint it
+really uses (host and port; `PGHOSTADDR`, `PGSERVICE`, `PGSERVICEFILE` and a `hostaddr` in the URL are refused), database
+name and oid, cluster system identifier, server major version and the data anchors of the pin
+(`VF_MIGRATION_TARGET_MISMATCH <fields>`; an unreadable pin or handoff, or an identity the role cannot read, also stops the
+gate: `VF_MIGRATION_TARGET_PIN_INVALID`, `..._HANDOFF_INVALID`, `..._UNVERIFIABLE`; there is no weaker fallback). It then
+reads the backup manifest **once**, requires its SHA-256 to equal the digest recorded in the sealed receipt (and the receipt to
+be bound to this gate, database, source revision and pin), and parses only those bytes
+(`VF_MIGRATION_BACKUP_MANIFEST_MISSING`, `VF_MIGRATION_BACKUP_MANIFEST_INVALID`). The values come from the runner's own
+command line for this one command (`VF_GUARDED_EXPECTED_DATABASE`, `VF_GUARDED_TARGET_PIN`, `VF_GUARDED_TARGET_PIN_ID`,
+`VF_GUARDED_BACKUP_RECEIPT`, `VF_GUARDED_BACKUP_MANIFEST`, `VF_GUARDED_BACKUP_MANIFEST_SHA256`); `AUTHORIZED_TARGET_PIN*` is
+never read there. The seals remain checksums, not signatures: this defends against a target that changed after the shell
+checks and against a replaced or edited file, not against a dishonest operator.
+
 | Exit | Meaning | Action |
 |---|---|---|
 | 0 | migrated and verified | continue with Gate D evidence |
 | 11 | **stopped before any migration; nothing changed** (a guard failed, the cause is printed) | fix the cause, re-run from the preflight |
-| 12 | `alembic upgrade` itself failed (one transaction: nothing committed); the runner prints only a fixed cause (lock timeout, statement timeout, permission, already exists, connection or unclassified), never Alembic's own message | verify with the preflight, report, stop |
+| 12 | `alembic upgrade` itself failed (one transaction: nothing committed); the runner prints only a fixed cause (lock timeout, statement timeout, permission, already exists, connection, a target that is not the authorized one, a manifest that does not match the receipt, or unclassified), never Alembic's own message | verify with the preflight, report, stop |
 | 13 | migrated, but a post-check did not PASS | report; do not retry; see section 8 |
 | 14 | the migration lock was lost during the upgrade and the upgrade process was terminated (nothing is committed unless it had already finished) | verify with the preflight before anything else; do not retry blindly |
 | 64 | refused to start (usage or unsafe environment) | fix the invocation |

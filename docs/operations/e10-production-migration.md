@@ -12,8 +12,8 @@ unchanged.
 | Revision / parent | `c4d8a2f6e193` / `a7c3e91d5b24` (E9A). It cannot be applied before E9A. |
 | Creates | sequence `public.alert_dispatch_service_seq` (BIGINT, start 1, increment 1); table `public.alert_dispatch_progress` with exactly six columns (`user_id` uuid PK, `service_seq` bigint NOT NULL UNIQUE, `last_attempted_at` timestamptz NOT NULL default `now()`, `last_success_at` timestamptz NULL, `consecutive_failures` integer NOT NULL default 0, `last_error_code` varchar(64) NULL); two CHECKs (`consecutive_failures >= 0`; `last_success_at IS NULL OR last_success_at <= last_attempted_at`); index `ix_alert_dispatch_progress_last_success_at` |
 | Foreign keys | none |
-| Locks on existing tables | **none**: it references and changes no existing relation (only brand-new objects and catalog rows) |
-| Existing data | not read, not changed, no backfill |
+| Locks on existing tables | the revision itself takes none (only brand-new objects and catalog rows); the guarded runner additionally blocks writes to every existing `public` table for the length of the transaction (data guard, [e9a-production-migration.md](e9a-production-migration.md) section 5) |
+| Existing data | not changed, no backfill (the data guard reads it to prove that) |
 | Data API privileges | `REVOKE ALL PRIVILEGES` on the table **and** on the sequence from `anon`, `authenticated`, `service_role`, guarded by `pg_roles` |
 | Who uses it | only the periodic dispatcher (and its tests). The web service never touches it. |
 | Runtime compatibility | the dispatcher runs correctly **before and after** this migration: while the table is absent (or `RULE_DISPATCHER_ALERT_PROGRESS=off`) it uses the per-run random sample and reports `alert_selection: random`, `alert_coverage: probabilistic`. Apply the migration first, activate afterwards. |
@@ -36,13 +36,17 @@ the runner role can read all session statistics, otherwise those counts would be
 **STOP** on any `FAIL`. STOP with revision `c4d8a2f6e193` means E10 is already applied: do not migrate, run the
 post-check instead. STOP with revision `e0503e9ca9d3` means E9A is missing: E10 must not proceed.
 
-**Backup:** take a **fresh** verified logical dump with the procedure of the E9A runbook section 4 (file name
-`vf_e10_pre_<UTC>_rev_a7c3e91d5b24.dump`). Do not reuse the pre-E9A dump: after E9A the E9B runtime may have
-written alerts, which that dump does not contain. Restore-verify it into a throwaway `*_test` database; the
-restored copy must pass `e10_preflight` (`alembic_revision_is_e9a` OK; the table absent checks OK) with
-`REQUIRE_DATA_API_ROLES=no` locally. Then produce the receipt with the verifier, never by hand (E9A runbook section 4):
-`./verify_backup_restore.sh c4d8a2f6e193 <production_database_name> <dump> <receipt_out>`; it restores the dump, requires the
-E9A revision and `rule_alerts` in it, and runs `e10_preflight` on the restored copy.
+**Backup:** take a **fresh** backup of this gate with the procedure of the E9A runbook section 4 (same authorized target
+pin; file name `vf_e10_pre_<UTC>_rev_a7c3e91d5b24.dump`):
+
+```bash
+env -u DATABASE_URL ./take_backup.sh c4d8a2f6e193 <production_database_name> "$FILE" "$MANIFEST"
+./verify_backup_restore.sh c4d8a2f6e193 <production_database_name> "$FILE" "$MANIFEST" "$RECEIPT"    # with the RESTORE_* variables
+```
+
+Do not reuse the pre-E9A dump: after E9A the E9B runtime may have written alerts, which that dump does not contain. The
+verifier restores it into a throwaway `*_test` database, requires the E9A revision and `rule_alerts` in it, compares every
+`public` table with the source manifest and runs `e10_preflight` on the restored copy.
 
 ## 3. Gate F - the exact upgrade (authorization naming `c4d8a2f6e193`)
 
@@ -50,7 +54,9 @@ Use **only** the fail-closed runner described in the E9A runbook section 5 (same
 exit codes). Do not type `alembic upgrade` by hand.
 
 ```bash
-BACKUP_EVIDENCE_FILE="$RECEIPT" ./run_guarded_migration.sh c4d8a2f6e193 <production_database_name>
+BACKUP_EVIDENCE_FILE="$RECEIPT" AUTHORIZED_TARGET_PIN="$BACKUP_DIR/vf_production.pin" \
+AUTHORIZED_TARGET_PIN_ID=<id quoted in the authorization> \
+  ./run_guarded_migration.sh c4d8a2f6e193 <production_database_name>
 ```
 
 `$RECEIPT` is the verifier-produced receipt of the **fresh pre-E10 backup** (E9A runbook section 4; file name
@@ -59,8 +65,8 @@ refuses the pre-E9A receipt (wrong source revision), a dump without `rule_alerts
 Like every use of this runner it is never a bootstrap and never used for staging builds.
 
 Here the runner requires `alembic current` to be exactly `a7c3e91d5b24`, `e10_preflight` to PASS, and after the
-upgrade both `e10_postcheck` and `e9a_postcheck` to PASS (exit 13 otherwise). Although this migration takes no lock
-on an existing relation, the timeouts stay: they bound any unexpected wait. Exit 11 means nothing was changed;
+upgrade both `e10_postcheck` and `e9a_postcheck` to PASS (exit 13 otherwise). The revision itself takes no lock on an
+existing relation, but the guarded runner additionally blocks writes to every existing `public` table for the length of the transaction (data guard, [e9a-production-migration.md](e9a-production-migration.md) section 5), so use a quiet window. Exit 11 means nothing was changed;
 exit 12 means the single upgrade transaction failed and nothing was committed. No retry loop.
 
 ## 4. Gate G - post-check, role security and runtime compatibility
