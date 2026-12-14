@@ -172,12 +172,23 @@ The Financial Overview's Net (Income - Expenses) is recorded income minus record
 
 4. Current Product Phase
 
-MVP release closure. The product features of [MVP scope v1.1](mvp/mvp-scope-v1.1.md) are implemented; what is left is
-releasing and accepting them.
+MVP completion. The product features of [MVP scope v1.1](mvp/mvp-scope-v1.1.md) are implemented. **Integrated financial
+planning is also part of the MVP and is not implemented yet.** Scope v1.1 does not describe it; its
+acceptance criteria still have to be added. The agreed development sequence is:
 
-4.1 Remaining MVP backlog
+| Stage | What this record can attach to it |
+|---|---|
+| 1. VF-MVP-FINAL-001 (current) | migration release closure: items 1 to 3 below and the CI item 10 |
+| 2. VF-MVP-MOBILE-FINAL | proposed mapping: items 5, 6, 8 and 9 |
+| 3. VF-GOALS-FINAL | scope is not written down in this repository; it must be agreed before the stage starts |
+| 4. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
+| 5. VF-MVP-RELEASE-001 | proposed mapping: items 4 and 7, release gates, acceptance of the final build |
 
-In order. **R** = blocks the release.
+The stage names and their order are the owner's. The item mapping is engineering's proposal, not an approved scope.
+
+4.1 Open release items
+
+**R** = blocks the release.
 
 | # | Item | Kind |
 |---|---|---|
@@ -190,7 +201,7 @@ In order. **R** = blocks the release.
 | 7 | **R** Staging environment (gate BR-5 requires acceptance against staging) | owner + engineering |
 | 8 | Server-date labels beyond the rule preview (M18); accessibility pass (M20) | P1 |
 | 9 | Open minor defects D-01 to D-06 of local acceptance 002 (confirm D-01 on a device) | P1 |
-| 10 | CI does not run PostgreSQL 17, and the real backup-restore tests skip on a containerized server | P1 |
+| 10 | Real backup-restore tests skip in the containerized CI job; the release branch adds a PostgreSQL 17 job that runs them (closed when it is green and merged). Hosted Supabase itself is not exercised | P1 |
 
 4.2 Release gates: proposed simplifications (none is in effect)
 
@@ -245,19 +256,22 @@ Push notifications and scheduled (calendar-based) rules are not part of the firs
 
 8. Current Development Direction
 
-First the backlog of section 4.1. Then:
+The sequence of section 4. Within VF-GOALS-PLANNING-FINAL, inside the MVP:
 
-1. **VF-GOALS-PLANNING-002C3** — one read-only planning view that brings together Goal plans, the history comparison and
-   future obligations. Today the combined overview reports `future_obligations_not_modelled`, the bills projection is shown
-   next to it and is deliberately not subtracted from historical net flow. 002C3 adds that step without counting a bill
-   twice: historical Expenses already contain past bill payments, so only payments linked to an obligation can be removed
-   from the history, and unlinked ones must be reported as a limitation. Backend-owned Decimal arithmetic; no new ledger,
-   planner or rules engine.
-2. VF-021 Financial Connections & Import.
-3. Mobile financial message ingestion and reconciliation.
-4. Read-only AI Financial Assistant over existing backend tools, later planning simulations and rule suggestions.
-5. Investment management and portfolio analytics.
-6. Controlled AI-assisted financial automation.
+- **VF-GOALS-PLANNING-002C3** — one read-only planning view that brings together Goal plans, the history comparison and
+  future obligations. Today the combined overview reports `future_obligations_not_modelled`, the bills projection is shown
+  next to it and is deliberately not subtracted from historical net flow. 002C3 adds that step without counting a bill
+  twice: historical Expenses already contain past bill payments, so only payments linked to an obligation can be removed
+  from the history, and unlinked ones must be reported as a limitation. Backend-owned Decimal arithmetic; no new ledger,
+  planner or rules engine.
+
+After the MVP:
+
+1. VF-021 Financial Connections & Import.
+2. Mobile financial message ingestion and reconciliation.
+3. Read-only AI Financial Assistant over existing backend tools, later planning simulations and rule suggestions.
+4. Investment management and portfolio analytics.
+5. Controlled AI-assisted financial automation.
 
 9. Known Follow-ups
 
