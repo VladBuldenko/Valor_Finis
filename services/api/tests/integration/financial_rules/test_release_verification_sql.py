@@ -1011,6 +1011,11 @@ class _Guarded:
             'if [ -n "$STUB_FAIL_UPGRADE" ]; then case "$*" in *"alembic upgrade"*)\n'
             '  if [ "$STUB_FAIL_UPGRADE" = leak ]; then echo "OperationalError: could not translate host name leakhost.example for postgresql://leakuser:leakpw@leakhost.example/leakdb" >&2; fi\n'
             "  exit 1;; esac; fi\n"
+            # The upgrade commits for real, then the process reports a failure (a connection lost after COMMIT).
+            'case "$*" in *"alembic upgrade"*) if [ -n "$STUB_FAIL_AFTER_UPGRADE" ]; then'
+            f' "{os.sys.executable}" "$@"; touch "$STUB_COUNTS.upgraded"; exit 1; fi;; esac\n'
+            'case "$*" in *"alembic current"*) if [ -n "$STUB_CURRENT_FAILS_AFTER_UPGRADE" ] && [ -e "$STUB_COUNTS.upgraded" ];'
+            ' then exit 1; fi;; esac\n'
             # Hold an in-flight upgrade open until the test releases it (concurrency tests).
             'case "$*" in *"alembic upgrade"*) if [ -n "$STUB_PAUSE_DIR" ]; then touch "$STUB_PAUSE_DIR/started.$$";'
             ' n=0; while [ ! -e "$STUB_PAUSE_DIR/release" ] && [ "$n" -lt 300 ]; do sleep 0.2; n=$((n+1)); done; fi;; esac\n'
@@ -1263,12 +1268,52 @@ def test_a_failing_alembic_upgrade_exits_nonzero_and_leaves_the_database_unchang
     assert _snapshot([e6_db]) == (before, revisions)
 
 
-def test_a_failing_post_check_exits_nonzero_after_the_upgrade(guarded: _Guarded, e6_db: Tuple[str, Engine]) -> None:
-    # The application role does not exist: the post-check fails although the migration itself succeeded.
-    result = guarded.run((E9A_REVISION, e6_db[0]), e6_db[0], e6_db[1], env={"APP_ROLE": "no_such_app_role"})
+@pytest.mark.parametrize("app_role,code,message", [
+    ("pg_monitor", 13, "did not PASS"),                    # an existing role without privileges: a check ran and failed
+    ("no_such_app_role", 15, "VERIFICATION INCONCLUSIVE"),  # the check itself cannot be evaluated
+])
+def test_a_failing_post_check_exits_nonzero_after_the_upgrade(
+    guarded: _Guarded, e6_db: Tuple[str, Engine], app_role: str, code: int, message: str,
+) -> None:
+    # The migration itself succeeds in both cases.
+    result = guarded.run((E9A_REVISION, e6_db[0]), e6_db[0], e6_db[1], env={"APP_ROLE": app_role})
 
-    assert result.returncode == 13 and "did not PASS" in result.stderr
+    assert result.returncode == code and message in result.stderr, (result.returncode, result.stderr)
     assert _revision(e6_db[1]) == E9A_REVISION  # reported as migrated-but-unverified, never silently OK
+
+
+@pytest.mark.parametrize("revision_readable,message", [
+    (True, "the migration was applied"),
+    (False, "OUTCOME UNKNOWN"),
+])
+def test_a_failure_reported_after_the_commit_is_never_called_a_rollback(
+    guarded: _Guarded, e6_db: Tuple[str, Engine], revision_readable: bool, message: str,
+) -> None:
+    env = {"STUB_FAIL_AFTER_UPGRADE": "1"}
+    if not revision_readable:
+        env["STUB_CURRENT_FAILS_AFTER_UPGRADE"] = "1"
+
+    result = guarded.run((E9A_REVISION, e6_db[0]), e6_db[0], e6_db[1], env=env)
+
+    assert result.returncode == 15 and message in result.stderr, (result.returncode, result.stderr)
+    assert "nothing was committed" not in result.stderr and "MIGRATED AND VERIFIED" not in result.stdout
+    assert _revision(e6_db[1]) == E9A_REVISION and len(guarded.upgrade_calls()) == 1
+
+
+def test_a_post_check_that_cannot_run_is_inconclusive_not_a_violation(
+    guarded: _Guarded, e6_db: Tuple[str, Engine],
+) -> None:
+    shim = guarded.dir / "no-postcheck"
+    shim.mkdir()
+    (shim / "psql").write_text(
+        '#!/bin/sh\ncase "$*" in *_postcheck.sql*) echo "connection to server was lost" >&2; exit 2;; esac\n'
+        f'exec "{shutil.which("psql")}" "$@"\n')
+    (shim / "psql").chmod(0o755)
+
+    result = guarded.run((E9A_REVISION, e6_db[0]), e6_db[0], e6_db[1], env={"PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"})
+
+    assert result.returncode == 15 and "VERIFICATION INCONCLUSIVE" in result.stderr, (result.returncode, result.stderr)
+    assert "did not PASS" not in result.stderr and _revision(e6_db[1]) == E9A_REVISION
 
 
 def test_a_missing_receipt_file_stops_before_any_migration(guarded: _Guarded, e6_db: Tuple[str, Engine]) -> None:

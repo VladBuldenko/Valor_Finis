@@ -54,6 +54,10 @@ def serialize_guarded_migration(connection) -> bool:
     # instead of queueing behind application traffic. Same values the runner proves (5 s / 1 min).
     connection.execute(text("SET LOCAL lock_timeout = '5s'"))
     connection.execute(text("SET LOCAL statement_timeout = '1min'"))
+    # The per-statement limit does not bound the whole transaction (the data guard runs statements per table), and every
+    # public table stays write-locked until it ends. PostgreSQL 17+ can bound the transaction itself.
+    if connection.dialect.server_version_info >= (17,):
+        connection.execute(text("SET LOCAL transaction_timeout = '10min'"))
     # F-02: before the advisory lock, the revision check, any state capture or any DDL, THIS connection must prove it reached
     # the database the owner authorized (same connection and transaction as the DDL: nothing can change in between).
     migration_trust.verify_target_identity(connection)

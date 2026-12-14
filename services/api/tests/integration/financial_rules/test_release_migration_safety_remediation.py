@@ -10,6 +10,7 @@ Everything runs the production scripts on throwaway *_test databases with synthe
 PostgreSQL server (they are skipped, not passed, otherwise). No hosted or production database is involved.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -679,6 +680,78 @@ def test_the_guarded_upgrade_cancels_a_statement_that_runs_longer_than_one_minut
 
     assert result.returncode != 0 and "statement timeout" in result.stderr, result.stderr[-600:]
     assert 55 < time.time() - started < 110 and _revision(database_engine) == R_E10
+
+
+def test_the_guarded_upgrade_bounds_the_whole_transaction_where_the_server_can(flow: _Flow, at) -> None:  # noqa: F811
+    database, database_engine = at(R_E10)
+    receipt = _evidence(flow.dir, database, R_B8E2)
+    # Fails the upgrade on PostgreSQL 17+ unless the total bound is in force inside the migration transaction.
+    check = ("SELECT 1 / (current_setting('server_version_num')::int < 170000 "
+             "OR current_setting('transaction_timeout', true) = '10min')::int")
+
+    result = _guarded_upgrade(flow.dir, database_engine, R_E10, R_B8E2, receipt, tamper=check)
+
+    assert result.returncode == 0, result.stderr[-600:]
+    assert _revision(database_engine) == R_B8E2
+
+
+def _recovery_block(name: str) -> str:
+    runbook = (SQL_DIR.parent / "financial-rules-production-release.md").read_text()
+    return re.search(f"<!-- recovery:{name} -->\\n```bash\\n(.*?)\\n```", runbook, re.DOTALL).group(1)
+
+
+def _linked_rows(database_engine: Engine) -> None:
+    """Rows that reference each other, so that a plain data-only load would break on foreign key order."""
+    user, category, account, goal = (f"00000000-0000-4000-{group}-000000000001" for group in ("8000", "9001", "9002", "9003"))
+    _execute(
+        database_engine,
+        f"INSERT INTO categories (id, user_id, name) VALUES ('{category}', '{user}', 'synthetic category')",
+        f"UPDATE expenses SET category_id = '{category}' WHERE user_id = '{user}'",
+        f"INSERT INTO accounts (id, user_id, name, type) VALUES ('{account}', '{user}', 'synthetic account', 'checking')",
+        "INSERT INTO account_transactions (id, account_id, user_id, kind, direction, amount, transaction_date, expense_id) "
+        f"SELECT gen_random_uuid(), '{account}', user_id, 'expense', 'debit', amount, expense_date, id "
+        f"FROM expenses WHERE user_id = '{user}'",
+        f"INSERT INTO goals (id, user_id, name, target_amount, priority_rank) VALUES ('{goal}', '{user}', 'synthetic goal', 1000, 1)",
+        "INSERT INTO goal_transactions (id, goal_id, user_id, type, amount, currency) "
+        f"VALUES (gen_random_uuid(), '{goal}', '{user}', 'opening_balance', 50, 'EUR')",
+    )
+
+
+def test_the_documented_recovery_restores_the_rows_and_keeps_the_schema(flow: _Flow, at) -> None:  # noqa: F811
+    database, database_engine = at(R_E4A8)
+    _seed(database_engine)
+    _linked_rows(database_engine)
+    taken, dump, _manifest = flow.backup(R_A3F9, database)
+    assert taken.returncode == 0, taken.stderr
+    _migrate(database, R_A3F9)
+
+    def state() -> list:
+        with database_engine.connect() as connection:
+            return [connection.execute(text(query)).fetchall() for query in (
+                "SELECT count(*), sum(amount) FROM income", "SELECT count(*), sum(amount) FROM expenses",
+                "SELECT count(*), sum(amount) FROM account_transactions",
+                "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'public'::regnamespace ORDER BY 1, 2",
+                "SELECT relname, relacl::text FROM pg_class WHERE relnamespace = 'public'::regnamespace ORDER BY 1",
+                "SELECT version_num FROM alembic_version")]
+
+    before = state()
+    _execute(database_engine, "DELETE FROM expenses WHERE amount > 20", "UPDATE income SET amount = amount * 2")
+    assert state() != before
+    directory = flow.dir / "recovery"
+    directory.mkdir(mode=0o700)
+    environment = dict(base._libpq_env(database), DUMP=str(dump))
+
+    def block(name: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["bash", "-eu", "-o", "pipefail", "-c", _recovery_block(name)], cwd=directory,
+                              env=environment, capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL)
+
+    restored = block("restore")
+    assert restored.returncode == 0, restored.stderr[-600:]
+    assert state() == before
+    checked = block("verify")
+    assert checked.returncode == 0 and "DIFFERS" not in checked.stdout, (checked.stdout, checked.stderr)
+    _execute(database_engine, "UPDATE income SET amount = amount + 1")
+    assert "DIFFERS: public.income" in block("verify").stdout
 
 
 def test_the_whole_runner_handles_a_percent_encoded_database_url(flow: _Flow, at) -> None:  # noqa: F811

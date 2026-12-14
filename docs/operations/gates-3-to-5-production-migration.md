@@ -64,7 +64,7 @@ Guarded runner (`run_guarded_migration.sh <revision> <database>`) accepts exactl
 order: backup receipt bound to **this gate** and the authorized pin, endpoint identity proof, authorized target check, advisory
 lock, `alembic current` equal to the parent, preflight (whose baseline is validated before anything changes), the proof, target
 and revision again, the single upgrade with the data guard, postchecks (the baseline is passed only to the gate's own
-postcheck). Exit codes are unchanged (11 = stopped before the upgrade, 12 = the upgrade failed).
+postcheck). Exit codes: [financial-rules-production-release.md](financial-rules-production-release.md) section 15.4.
 
 ## 3. Backup requirements (each gate, every time)
 
@@ -99,7 +99,8 @@ For each gate in order (3, then 4, then 5), and only with the gate's own written
 5. smoke checks of the application after gate 3 (expenses, income, analytics answer; future obligations still 500) and after gate 5
    (all answer 200) before the next step is authorized.
 
-STOP, do not retry blindly, report: exit 11 (nothing changed; read the named check), exit 12 (the single transaction rolled back;
+STOP, do not retry blindly, report (all exit codes: [financial-rules-production-release.md](financial-rules-production-release.md)
+section 15.4): exit 11 (nothing changed; read the named check), exit 12 (the single transaction rolled back;
 run the gate's preflight again with `run_readonly_check.sh`: it passes only if the revision is still the exact parent),
 any `lock timeout` (a busy table: wait for a quiet period, never kill sessions you do not own), an unexpected revision (never
 "fix" it with `stamp`). Gate 3 cannot be undone by a downgrade without dropping the idempotency keys: after gate 3 the remedy is

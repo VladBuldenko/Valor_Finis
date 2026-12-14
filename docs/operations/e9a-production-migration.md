@@ -254,9 +254,10 @@ checks and against a replaced or edited file, not against a dishonest operator.
 |---|---|---|
 | 0 | migrated and verified | continue with Gate D evidence |
 | 11 | **stopped before any migration; nothing changed** (a guard failed, the cause is printed) | fix the cause, re-run from the preflight |
-| 12 | `alembic upgrade` itself failed (one transaction: nothing committed); the runner prints only a fixed cause (lock timeout, statement timeout, permission, already exists, connection, a target that is not the authorized one, a manifest that does not match the receipt, or unclassified), never Alembic's own message | verify with the preflight, report, stop |
-| 13 | migrated, but a post-check did not PASS | report; do not retry; see section 8 |
+| 12 | `alembic upgrade` failed and the revision was read back as the parent (nothing committed); the runner prints only a fixed cause (lock timeout, statement timeout, permission, already exists, connection, a target that is not the authorized one, a manifest that does not match the receipt, or unclassified), never Alembic's own message | verify with the preflight, report, stop |
+| 13 | migrated, and a post-check reported a failed check | report; do not retry; see section 8 |
 | 14 | the migration lock was lost during the upgrade and the upgrade process was terminated (nothing is committed unless it had already finished) | verify with the preflight before anything else; do not retry blindly |
+| 15 | inconclusive: a post-check could not run, the upgrade reported a failure although the database is at the target, or the revision cannot be read | not a confirmed violation and not a rollback; see [financial-rules-production-release.md](financial-rules-production-release.md) section 15.4 |
 | 64 | refused to start (usage or unsafe environment) | fix the invocation |
 
 Never retry in a loop and never raise a timeout to make a step pass. Do not interrupt the process after it started
@@ -322,8 +323,18 @@ foreign-key action, a dropped index and four kinds of effective Data API exposur
 membership, `PUBLIC`, column-level); the scripts contain no write statement, run in a read-only rolled-back
 transaction and leave the schema, rows, ACLs and sequence values unchanged; the guarded runner (see section 5) stops with exit 11 and **never invokes `alembic upgrade`** on a `PG*`/`DATABASE_URL`
 mismatch, a dropped lock timeout, an unexpected current revision, a failed preflight prerequisite, a conflicting
-lock or an unreachable server, leaving schema and revision unchanged; it exits 12 when the upgrade fails and 13 when a
-post-check fails; it refuses unsafe invocations before running anything. The restore-verification block above was executed as written against a locally made dump (restore, preflight PASS,
-throwaway database removed). PostgreSQL 18.1 locally; the same tests run on PostgreSQL 16
-in CI after merge. PostgreSQL 17 (production) has not been exercised: its constraint text could differ, which
-would produce a **false STOP**, never a false PASS.
+lock or an unreachable server, leaving schema and revision unchanged; it exits 12 when the upgrade fails with the revision
+unchanged, 13 when a post-check reports a failed check and 15 when the outcome is inconclusive; it refuses unsafe invocations before running anything. The restore-verification block above was executed as written against a locally made dump (restore, preflight PASS,
+throwaway database removed).
+
+**PostgreSQL 17** (the Supabase image 17.11, connected as its non-superuser `postgres` role, containerized) was run with the
+whole backend suite on 2026-12-13: 4103 passed, 69 skipped and **6 failed**; these are not passes.
+- Four failures are limits of that image and role: three e10 post-check tests need a superuser to build their fixture (the
+  same tests passed as the image's superuser), and `test_the_wrapper_defaults_demand_the_supabase_data_api_roles` needs a
+  server without the Data API roles.
+- Two lock tests (`test_sr07_losing_the_lock_holder_terminates_the_upgrade_instead_of_continuing[process_killed]` and
+  `test_sr03_the_test_mode_announces_itself_and_a_local_test_database_still_works`) failed while a second full suite ran on
+  the same machine; they passed alone three times and in a rerun of their module. Treat them as intermittent under load.
+
+The 66 tests that run a real restore are skipped on a containerized server. The `release-verification` job of
+`backend-ci.yml` runs them on a PostgreSQL 17 cluster local to the CI runner and fails if any of them is skipped.

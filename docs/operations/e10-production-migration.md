@@ -67,7 +67,8 @@ Like every use of this runner it is never a bootstrap and never used for staging
 Here the runner requires `alembic current` to be exactly `a7c3e91d5b24`, `e10_preflight` to PASS, and after the
 upgrade both `e10_postcheck` and `e9a_postcheck` to PASS (exit 13 otherwise). The revision itself takes no lock on an
 existing relation, but the guarded runner additionally blocks writes to every existing `public` table for the length of the transaction (data guard, [e9a-production-migration.md](e9a-production-migration.md) section 5), so use a quiet window. Exit 11 means nothing was changed;
-exit 12 means the single upgrade transaction failed and nothing was committed. No retry loop.
+exit 12 means the single upgrade transaction failed and nothing was committed; exit 15 is inconclusive
+([financial-rules-production-release.md](financial-rules-production-release.md) section 15.4). No retry loop.
 
 ## 4. Gate G - post-check, role security and runtime compatibility
 

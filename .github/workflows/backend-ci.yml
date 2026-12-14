@@ -69,3 +69,71 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -x -v
+  # The migration release tools restore real backups and read the server's data directory, which a service container does
+  # not allow: in the job above those tests skip. Here they run on a PostgreSQL 17 cluster owned by the runner user, and a
+  # skipped test fails the job.
+  release-verification:
+    name: Migration release verification (PostgreSQL 17)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    defaults:
+      run:
+        working-directory: services/api
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/valor_test
+      AUTH_MODE: development
+      SUPABASE_URL: ""
+      SUPABASE_PUBLISHABLE_KEY: ""
+      RECEIPT_STORAGE_DRIVER: local
+      RECEIPT_UPLOAD_DIR: uploads/receipts
+      RECEIPT_MAX_FILE_SIZE_MB: "10"
+      RECEIPT_OCR_DRIVER: tesseract
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.9"
+          cache: pip
+          cache-dependency-path: services/api/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Start a local PostgreSQL 17 cluster
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo sed -i 's/^#\? *create_main_cluster.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-17
+          bin=/usr/lib/postgresql/17/bin
+          echo "$bin" >> "$GITHUB_PATH"
+          mkdir -p /tmp/vfpg
+          "$bin/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --auth=trust --encoding=UTF8
+          "$bin/pg_ctl" -w -D "$RUNNER_TEMP/pgdata" -o "-p 5432 -h 127.0.0.1 -k /tmp/vfpg -c max_connections=200" -l "$RUNNER_TEMP/postgres.log" start
+          "$bin/createdb" -h 127.0.0.1 -U postgres valor_test
+
+      - name: Run database migrations
+        run: alembic upgrade head
+
+      - name: Run release verification tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest -v -rs \
+            tests/integration/financial_rules/test_release_verification_sql.py \
+            tests/integration/financial_rules/test_release_gates_revisions_3_to_5.py \
+            tests/integration/financial_rules/test_release_migration_safety_remediation.py \
+            tests/integration/financial_rules/test_release_migration_trust_chain.py \
+            | tee "$RUNNER_TEMP/release-tests.log"
+          # Three parametrized cases have no parent to test by design; any other skip is a failure.
+          if grep '^SKIPPED' "$RUNNER_TEMP/release-tests.log" | grep -v 'that is the expected parent'; then
+            echo "::error::a release verification test was skipped"
+            exit 1
+          fi

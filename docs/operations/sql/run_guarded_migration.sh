@@ -43,11 +43,17 @@
 #   6. the read-only post-check(s) must PASS; the gate's own post-check receives the baseline and fails if a historical row
 #      is gone or changed, or if the owner, ACL, RLS state or pre-existing columns of a touched table differ.
 #
-# Exit status: 0 = migrated and verified; 11 = STOPPED BEFORE any migration (nothing changed);
-# 12 = `alembic upgrade` itself failed (single transaction: nothing committed, verify with the
-# preflight); 13 = migrated, but a post-check did not PASS (report; do not retry);
-# 14 = the migration lock was lost during the upgrade and the upgrade was terminated (verify with the preflight);
-# 64 = refused to start (usage or unsafe environment).
+# Exit status:
+#   0  = migrated and verified;
+#   11 = STOPPED BEFORE any migration (nothing changed);
+#   12 = `alembic upgrade` failed AND the revision was read back as the parent: nothing was committed;
+#   13 = migrated, and a post-check REPORTED A FAILED CHECK (report; do not retry);
+#   14 = the migration lock was lost during the upgrade and the upgrade process was terminated (the message states the
+#        revision read back);
+#   15 = INCONCLUSIVE, not a confirmed violation: a post-check could not run; or the upgrade reported a failure although
+#        the database is at the target revision; or the revision cannot be read, so the outcome is unknown;
+#   64 = refused to start (usage or unsafe environment).
+# Exit 130/143 (interrupted) during the upgrade also leaves the outcome to be read from the database.
 #
 # Credentials come only from the environment (never arguments); nothing here prints a URL.
 # MIGRATION_PYTHON (the interpreter used for the proof and for Alembic) exists for the disposable-database tests only
@@ -62,7 +68,10 @@ PY="${MIGRATION_PYTHON:-$API_DIR/.venv/bin/python}"
 
 LOCK_PID=""; ERR_FILE=""; LOCK_STATUS=""; UPG_PID=""; FACTS_FILE=""
 cleanup() {
-    [ -z "$UPG_PID" ] || kill "$UPG_PID" >/dev/null 2>&1   # a still running upgrade is one transaction: it rolls back
+    if [ -n "$UPG_PID" ]; then
+        kill "$UPG_PID" >/dev/null 2>&1   # a still running upgrade is one transaction: it rolls back
+        echo "INTERRUPTED during the upgrade: the outcome is not confirmed. Read the revision (preflight) before anything else." >&2
+    fi
 
     # Stopping the holder closes its connection, which releases the advisory lock; wait so the lock is gone at exit.
     [ -z "$LOCK_PID" ] || { kill "$LOCK_PID" >/dev/null 2>&1; wait "$LOCK_PID" >/dev/null 2>&1; }
@@ -274,10 +283,23 @@ while kill -0 "$UPG_PID" 2>/dev/null; do
 done
 wait "$UPG_PID"; UPGRADE_STATUS=$?
 UPG_PID=""
+# What the database says now, on a new connection. A failed client does not prove a rolled back transaction: the connection
+# can be lost after COMMIT. Prints "parent", "target" or "unknown".
+revision_state() {
+    local found
+    found="$( (cd "$API_DIR" && "$PY" -m alembic current 2>/dev/null) | grep -Eo '^[0-9a-f]{12}' || true)"
+    case "$found" in "$PARENT") echo parent ;; "$TARGET") echo target ;; *) echo unknown ;; esac
+}
 if [ "$LOCK_LOST" = yes ]; then
-    echo "STOP: the migration lock was lost during the upgrade and the upgrade process was terminated (single transaction: nothing is committed unless it had already finished). Verify with the preflight; do not retry blindly." >&2
+    case "$(revision_state)" in
+        parent) STATE_TEXT="the revision reads as the parent $PARENT" ;;
+        target) STATE_TEXT="the database IS at $TARGET: the migration was applied and is NOT verified" ;;
+        *)      STATE_TEXT="the revision cannot be read: the outcome is unknown" ;;
+    esac
+    echo "STOP: the migration lock was lost during the upgrade and the upgrade process was terminated; $STATE_TEXT. Verify with the preflight and pg_stat_activity; do not retry blindly." >&2
     exit 14
 fi
+APPLIED_WITH_FAILURE=no
 if [ "$UPGRADE_STATUS" -ne 0 ]; then
     # Only FIXED text is printed: Alembic/SQLAlchemy messages can contain hosts, roles, databases or a full URL, so
     # the captured stderr is classified by keyword and never echoed.
@@ -289,26 +311,56 @@ if [ "$UPGRADE_STATUS" -ne 0 ]; then
     elif grep -q 'VF_MIGRATION_BACKUP_MANIFEST_MISSING' "$ERR_FILE"; then CAUSE="a missing source manifest"
     elif grep -q 'VF_MIGRATION_BACKUP_MANIFEST_INVALID' "$ERR_FILE"; then CAUSE="a source manifest that does not match the verified receipt (replaced, edited or mis-bound after the runner's checks)"
     elif grep -q 'VF_MIGRATION_DATA_CHANGED' "$ERR_FILE"; then CAUSE="the migration would have changed existing records (rolled back: stop and investigate)"
+    elif grep -qiE 'transaction timeout' "$ERR_FILE"; then CAUSE="the total time limit of the migration transaction"
     elif grep -qiE 'lock timeout' "$ERR_FILE"; then CAUSE="a lock timeout (the table was busy)"
     elif grep -qiE 'statement timeout' "$ERR_FILE"; then CAUSE="a statement timeout"
     elif grep -qiE 'permission denied' "$ERR_FILE"; then CAUSE="a permission error"
     elif grep -qiE 'already exists' "$ERR_FILE"; then CAUSE="an object that already exists"
     elif grep -qiE 'could not (connect|translate)|connection (refused|reset|timed out)|server closed' "$ERR_FILE"; then CAUSE="a connection failure"
     else CAUSE="an unclassified error"; fi
-    echo "alembic upgrade failed (exit $UPGRADE_STATUS): $CAUSE. One transaction: nothing was committed. Verify with the preflight." >&2
-    exit 12
+    case "$(revision_state)" in
+        parent)
+            echo "alembic upgrade failed (exit $UPGRADE_STATUS): $CAUSE. The revision is still $PARENT: nothing was committed. Verify with the preflight." >&2
+            exit 12 ;;
+        target)
+            echo "alembic upgrade failed (exit $UPGRADE_STATUS): $CAUSE. BUT the database IS at $TARGET: the migration was applied. Do not rerun. Running the post-checks." >&2
+            APPLIED_WITH_FAILURE=yes ;;
+        *)
+            echo "alembic upgrade failed (exit $UPGRADE_STATUS): $CAUSE. OUTCOME UNKNOWN: the revision cannot be read. Do not rerun and do not assume a rollback; read the revision first." >&2
+            exit 15 ;;
+    esac
 fi
 
 # --- 6. post-checks ----------------------------------------------------------------------------
+# Every post-check runs. A check that ran and reported a failed row is a CONFIRMED failure; one that could not be run or
+# evaluated (connection, timeout, SQL error, refusal) is INCONCLUSIVE and says nothing about the data either way.
+CONFIRMED=""; INCONCLUSIVE=""
 for CHECK in $POSTCHECKS; do
     # Only the gate's own post-check compares against the baseline; the older gates' post-checks verify their own objects.
     CHECK_BASELINE=""
     [ "$CHECK" != "${PREFLIGHT%_preflight}_postcheck" ] || CHECK_BASELINE="$HISTORY_BASELINE"
-    if ! env -u DATABASE_URL HISTORY_BASELINE="$CHECK_BASELINE" "$DIR/run_readonly_check.sh" "$CHECK" "$EXPECTED_DB"; then
-        echo "MIGRATED to $TARGET, but $CHECK did not PASS: report, do not retry." >&2
-        exit 13
+    CHECK_OUT="$(env -u DATABASE_URL HISTORY_BASELINE="$CHECK_BASELINE" "$DIR/run_readonly_check.sh" "$CHECK" "$EXPECTED_DB")"; CHECK_STATUS=$?
+    printf '%s\n' "$CHECK_OUT"
+    [ "$CHECK_STATUS" -ne 0 ] || continue
+    if [ "$CHECK_STATUS" -eq 10 ] && ! printf '%s\n' "$CHECK_OUT" | grep -q 'the run did not complete'; then
+        CONFIRMED="$CONFIRMED $CHECK"
+    else
+        INCONCLUSIVE="$INCONCLUSIVE $CHECK"
     fi
 done
+
+if [ -n "$CONFIRMED" ]; then
+    echo "MIGRATED to $TARGET, but these post-checks did not PASS:$CONFIRMED. Report, do not retry." >&2
+    exit 13
+fi
+if [ -n "$INCONCLUSIVE" ]; then
+    echo "MIGRATED to $TARGET; VERIFICATION INCONCLUSIVE: these post-checks could not run:$INCONCLUSIVE. This is not a confirmed violation. Keep writes paused and run them by hand; do not rerun the migration." >&2
+    exit 15
+fi
+if [ "$APPLIED_WITH_FAILURE" = yes ]; then
+    echo "MIGRATED to $TARGET and the post-checks passed, but the upgrade process reported a failure: report it before the next gate." >&2
+    exit 15
+fi
 
 echo "RESULT: MIGRATED AND VERIFIED ($TARGET)"
 exit 0
