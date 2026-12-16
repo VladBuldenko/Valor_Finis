@@ -6,16 +6,33 @@ It focuses on major product milestones rather than small implementation tasks. T
 
 1. Current Status
 
-Backend (FastAPI modular monolith)        ✅ Implemented, deployed in production
-Mobile client (Expo / React Native)       ✅ Implemented for the core finance flows
-Financial ledger / money-flow foundation  ✅ Implemented
-Account Transfers                         ✅ Implemented (VF-018, backend + mobile)
-Financial Overview                        ✅ Implemented (VF-019, backend + mobile); device refresh acceptance pending
-Smart Goals & Rules (VF-020)              🚧 In progress — VF-020A contract, VF-020B hardening, VF-020C Goal-Account reservations (backend and mobile) and VF-020D Goal priorities with the user lock L0 (D1–D5, D5 revision 7c1e5a9b3d28) are complete; VF-020E (rules engine, backend): contract finalized (E1), the financial_events schema (E2) is applied to production (schema revision 115998e2e795), the Income outbox runtime (E3) is merged, the rules schema (E4, revision 861064d31463) is applied to production, the rules CRUD and floor runtime (E5) is merged, the execution schema (E6, revision e0503e9ca9d3, PR #89) is merged and applied to production, E7 (income event processing and AUTO rule execution) is merged (PR #90), E8 (CONFIRM proposals, soft holds, confirm / reject / expiry, runtime only) is merged (PR #91), E9A (the rule_alerts schema, migration a7c3e91d5b24) is merged (PR #92) but NOT applied to production, E9B (alert runtime and API, runtime only) is merged (PR #93; live alerting needs E9A applied and verified), E10 (the periodic dispatcher CLI, runtime only) is merged (PR #94) but NOT deployed or scheduled - no Render cron job exists; a fairness corrective and a persistent alert-progress schema (c4d8a2f6e193, unapplied) are on a local branch - so AUTO and alert detection are not guaranteed unattended (AUTO is not guaranteed unattended before E10); VF-020F (mobile for rules) is not started
-Financial Connections & Import (VF-021)   Later — separate stream; discovery may run in parallel
-Web client                                Later
+Reconciled on 2026-12-13 against `main` @ `803b489` (merged code and history). This section is the authoritative status
+record; where older documents (including the MVP gap matrix and readiness gate "Today" columns) disagree, this one is newer.
 
-Valor Finis has moved beyond a CRUD MVP into a financial ledger / money-flow foundation. It is not feature-complete.
+Four statuses are kept apart. **Implemented** = merged on `main`. **Locally verified** = automated tests and, where noted, a
+recorded local iOS Simulator run. **Staging verified** = nothing: no staging environment exists. **Production
+operational** = nothing is verified: production, Render and Supabase were not accessed for this record.
+
+| Capability | Implemented | Locally verified | Staging | Production |
+|---|---|---|---|---|
+| Accounts, Income, Expenses, Categories, Budgets, Transfers, Receipts, Analytics, Financial Overview | yes | tests; simulator for J02-J05, J10-J12 | no | not verified |
+| Goals, reservations, priorities | yes | tests; simulator J06-J09 | no | not verified |
+| Financial Rules mobile, AUTO and CONFIRM, rule preview | yes | tests; simulator J13, J14 | no | not verified; needs pending migrations |
+| Proposals, Inbox, alerts, execution history | yes | tests; simulator J15-J18 | no | not verified; needs pending migrations |
+| Registration and password recovery | yes | tests; simulator J19, J20 against a local Auth stack | no | not verified; provider settings unknown |
+| Income and Expense pagination | yes | automated tests only (merged after the last simulator run) | no | not verified |
+| Goal Planning, historical comparisons, combined savings overview | yes | automated tests only; no recorded acceptance | no | not verified |
+| Future Obligations and Expense-to-obligation linking | yes | automated tests only; no recorded acceptance | no | not verified; needs pending migrations |
+| Unattended execution (dispatcher) | CLI merged | tests | no | no cron job is documented as created; not claimed |
+
+Simulator evidence: [mvp/local-acceptance-002.md](mvp/local-acceptance-002.md) and
+[mvp/local-preflight-mobile-acceptance-001.md](mvp/local-preflight-mobile-acceptance-001.md). It is not staging, not a
+physical device and not Android.
+
+**Production schema (documented, not verified):** revision `e0503e9ca9d3`. `main` needs `a3f9d7c25e84`: five revisions are
+pending (`a7c3e91d5b24`, `c4d8a2f6e193`, `b8e2c5d1f739`, `e4a8c2d91b36`, `a3f9d7c25e84`). The backend is documented to deploy
+on merge, so if both statements still hold, production income, expense, analytics and future obligation endpoints are
+answering 500. Checking this comes first.
 
 2. Implemented Foundation
 
@@ -107,6 +124,12 @@ Account Transfers — list (planned and posted), create, manual post with an exp
 
 Financial Overview — month navigation, Income/Expenses/Net/savings rate for the selected month, 6-month history, and an income/expenses/Net card on the Dashboard
 
+Financial Rules (list, editor, preview, history), Inbox with proposals and alerts
+
+Goal priorities, Goal plan, history comparison, savings overview; upcoming bills with Expense linking
+
+Public sign-up and password recovery; paged Income and Expense lists
+
 2.6 Receipts Status
 
 Receipt upload, OCR, and confirmation are implemented and remain available. Further Receipt/OCR expansion is deferred for now and is not the next product milestone. This is a prioritization decision, not a technical deprecation.
@@ -149,9 +172,50 @@ The Financial Overview's Net (Income - Expenses) is recorded income minus record
 
 4. Current Product Phase
 
-Financial ledger / money-flow foundation
+MVP completion. The product features of [MVP scope v1.1](mvp/mvp-scope-v1.1.md) are implemented. **Integrated financial
+planning is also part of the MVP and is not implemented yet.** Scope v1.1 does not describe it; its
+acceptance criteria still have to be added. The agreed development sequence is:
 
-Money can be recorded as spent (Expense) or received (Income) and, optionally, reflected in the balance of the real-world Account it affected. Money can also move between the user's own Accounts through transfers, and the Financial Overview summarizes recorded income versus expenses. Goals track savings progress on their own ledger. Goal ↔ Account semantics discovery is complete: VF-020B (Goals hardening), VF-020C (Goal-Account reservations, backend and mobile) and VF-020D (Goal priorities and the user lock L0) are implemented, the VF-020E (rules engine, backend) contract is finalized but not implemented, and VF-020F (mobile) is not started.
+| Stage | What this record can attach to it |
+|---|---|
+| 1. VF-MVP-FINAL-001 (current) | migration release closure: items 1 to 3 below and the CI item 10 |
+| 2. VF-MVP-STAGING-001 | proposed mapping: item 7 |
+| 3. VF-MVP-MOBILE-FINAL | proposed mapping: items 5, 6, 8 and 9 |
+| 4. VF-GOALS-FINAL | scope is not written down in this repository; it must be agreed before the stage starts |
+| 5. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
+| 6. VF-MVP-RELEASE-001 | proposed mapping: item 4, release gates, acceptance of the final build |
+
+The stage names and their order are the owner's. The item mapping is engineering's proposal, not an approved scope.
+
+4.1 Open release items
+
+**R** = blocks the release.
+
+| # | Item | Kind |
+|---|---|---|
+| 1 | **R** Read-only production check: deployed SHA, auto-deploy setting, schema revision, provider backups | owner, gate A |
+| 2 | **R** Publish the guarded migration tooling (branch `fix/VF-MVP-FINAL-001-migration-release`): PR, green CI, merge | engineering |
+| 3 | **R** Apply the five pending revisions in one maintenance window, one authorization per gate | owner + engineering |
+| 4 | **R** Production Supabase Auth settings for sign-up and recovery: redirect `valorfinis://auth/callback`, SMTP, confirmation | owner |
+| 5 | **R** Installable build: bundle identifier, Android package and build profile are not defined (`app.json`, no `eas.json`) | engineering + owner |
+| 6 | **R** Acceptance of J01-J20 and of planning, bills and linking on a physical device against the released backend | QA |
+| 7 | **R** Staging environment (gate BR-5 requires acceptance against staging) | owner + engineering |
+| 8 | Server-date labels beyond the rule preview (M18); accessibility pass (M20) | P1 |
+| 9 | Open minor defects D-01 to D-06 of local acceptance 002 (confirm D-01 on a device) | P1 |
+| 10 | Real backup-restore tests skip in the containerized CI job; the release branch adds a PostgreSQL 17 job that runs them (closed when it is green and merged). Hosted Supabase itself is not exercised | P1 |
+
+4.2 Release gates: proposed simplifications (none is in effect)
+
+The gates in [mvp/mvp-readiness-gates.md](mvp/mvp-readiness-gates.md) stay as approved until the owner changes them. For an
+owner-run beta, engineering proposes:
+
+1. Gates H and I (cron activation and observed runs) are not beta conditions: rules are evaluated when the user opens or
+   refreshes the app (decision Q2), and no unattended claim is made.
+2. BR-9 performance budgets: replace the p95 budgets with a recorded smoke measurement, and restore them before wider use.
+3. BR-8 full screen-reader pass: defer under a recorded P1 waiver.
+4. BR-5: iOS first, Android later (needs an explicit decision, Q12).
+5. BR-5/BR-7 and item 7 above: if the owner accepts testing with dedicated test accounts against production, the separate
+   staging environment can be deferred. Engineering does not recommend this while real financial data is in that database.
 
 5. Completed Milestones — Account Transfers and Financial Overview
 
@@ -159,27 +223,19 @@ Account Transfers (VF-018): approved contract (VF-018A, PR #61), schema foundati
 
 Financial Overview (VF-019): discovery (VF-019A), backend (VF-019B, PR #67), mobile (VF-019C, PR #68), and final integration/documentation (VF-019D). The contract and decision record are in docs/modules/financial-overview.md. Physical-device acceptance of the automatic refresh after Income/Expense create/update/delete and Receipt confirmation is pending verification on the first suitable real transaction. Supporting evidence, none of which is device acceptance: static inspection of the mutation call-site wiring, two backend integration tests covering specific Income and Expense mutation sequences, and a one-off local check of the invalidation helpers against a real TanStack QueryClient (scratch script not committed; not an automated regression test). Details are in docs/modules/financial-overview.md section 11.
 
-6. Next — VF-020 Smart Goals & Rules
+6. VF-020 Smart Goals & Rules — implemented
 
-Goals can be linked to Accounts since VF-020C2 (backend, merged and deployed; production runtime verified read-only via the public OpenAPI schema). The mobile integration (VF-020C3) is merged (PR #78; `main` contains C3); its independent strict review passed and its physical-device acceptance (cases A-M) is recorded as user-confirmed PASS, with no local proxy or database evidence attached. Goal funding never moves money: a linked contribution is a reservation (an earmark) against an Account.
+VF-020A to VF-020F are merged: Goals hardening, Goal-Account reservations, priorities, the rules engine (outbox, rules,
+execution, AUTO, CONFIRM with holds, alerts, dispatcher CLI) and the mobile screens (PR #105-#111). The contract and the stage
+history are in [modules/smart-goals-rules.md](modules/smart-goals-rules.md); its stage table predates the merges. The
+dispatcher is not scheduled anywhere, and production needs the pending revisions before rules, proposals and alerts work.
 
-Product discovery asked whether funding a Goal means (1) moving actual money out of an Account into a real destination, or (2) earmarking money that remains physically in the Account. The approved VF-020A contract (docs/modules/smart-goals-rules.md) answers it for VF-020: earmarking (an Account-linked reservation that moves no money) alongside the existing tracked-only Goal progress. Moving money is not part of VF-020, and internal rules never initiate payments or transfers.
+Planning work on top of it is also merged: Goal Planning (VF-GOALS-PLANNING-001), history comparison (002A), combined
+savings overview (002B), Future Obligations (002C1) and manual Expense-to-obligation linking (002C2).
 
-The contract is approved for documentation and implementation planning only. Each stage needs its own implementation authorization:
-
-1. VF-020A — Smart Goals & Rules contract (approved)
-
-2. VF-020B — Goals hardening (implemented; production was at revision 8799b7fd923d after B4 — historical, superseded by later revisions)
-
-3. VF-020C — Goal Account allocations (reservations, as-of capacity). The VF-020C contract is finalized in docs/modules/smart-goals-rules.md (v0.4). C1 (schema expand, nullable goal_transactions.account_id) is merged and applied to production (revision 98acdc7016d2). C2 (backend runtime: ORM mapping, partitions, linked contributions/withdrawals, Account capacity read model, lifecycle protection; no new migration) is merged and deployed. C3 (mobile) is merged (PR #78; Goal detail contribution source and explicit withdrawal partition, Goal and Account reservation displays, idempotency payload including account_id, cache invalidation, operation-aware error copy; no FX, no partial allocation, no safety floor, no AUTO/CONFIRM, no priorities, no advisory L0, no persistent idempotency storage). Independent strict review: PASS (0 blocker, 0 high, 0 medium). Physical-device acceptance, cases A-M (tracked and linked contribution, Account and Goal read-model refresh, tracked and explicit linked-partition withdrawal, insufficient partition and capacity errors, archived Account excluded from new reservations but still releasable, dropped-response retry / idempotent replay, legacy tracked-only Goal, Account lifecycle 409 UX): recorded as user-confirmed PASS, with no blocking UI defect reported; no automated or log evidence is attached to this record. VF-020C is complete. Fixed order: C1 → production migration → C2 → C3. The safety floor is deferred to VF-020E; the user advisory lock L0 is introduced in VF-020D (P68).
-
-4. VF-020D — Goal priorities (COMPLETE; contract v0.5 in docs/modules/smart-goals-rules.md): `priority_rank` for all non-archived Goals (active and completed), a priority-aware Goal order, `PUT /api/v1/goals/priorities`, the mobile Priorities screen, and the user advisory lock L0 on every Goal write. Stages: D1 contract, D2 expand migration (4d2f7b91a6c3, applied to production), D3 backend runtime (PR #81), D4 mobile (PR #82), D5 lifecycle contract migration (7c1e5a9b3d28, PR #83, applied to production). Production revision: 7c1e5a9b3d28. Each production migration (D2 and D5) follows the same ordered gates: explicit authorization, read-only preflight, backup, backup verification, short lock timeout, migration, post-migration verification. No rules, AUTO/CONFIRM, safety floor or holds (VF-020E).
-
-5. VF-020E — Rules engine (backend, schema and dispatcher only; contract finalized in docs/modules/smart-goals-rules.md v0.6, NOT implemented): durable outbox, AUTO and CONFIRM internal allocation rules, the Account safety floor as a rule, soft holds, alerts and a backend Inbox read model; unattended AUTO requires a durable periodic dispatcher. Stages: E1 contract (documentation), E2 outbox schema expand (COMPLETE: migration 115998e2e795 applied to production on 2026-10-19; production schema revision 115998e2e795), E3 Income outbox runtime (merged, PR #86; writes pending events, no processing), E4 rules schema expand (COMPLETE: migration 861064d31463 applied to production on 2026-10-21; production schema revision 861064d31463), E5 rules CRUD and floor runtime (merged, PR #88), E6 execution schema expand (COMPLETE: migration e0503e9ca9d3, PR #89, applied to production 2026-10-21; production schema revision e0503e9ca9d3), E7 income event processing and AUTO rule execution (COMPLETE: merged, PR #90), E8 CONFIRM proposals, holds and confirmation (COMPLETE: merged, PR #91), E9A rule_alerts schema (COMPLETE in code: merged, PR #92; migration a7c3e91d5b24 NOT applied to production; has its own production migration gate), E9B alert runtime and API (COMPLETE: merged, PR #93), E10 periodic dispatcher (CLI merged, PR #94; fairness corrective + persistent alert-progress schema c4d8a2f6e193 and progress-ordered selection are on the local branch fix/VF-020E10-dispatcher-fairness, not pushed; the schema has its own production migration gate; no Render service created; P50 unverified until a scheduled run is observed), E8 CONFIRM, E9A alert schema, E9B alerts and Inbox read model, E10 periodic dispatcher operationalization (P50 technical verification still required). Each schema stage (E2, E4, E6, E9A) has its own production migration gate.
-
-6. VF-020F — Mobile completion and acceptance (all mobile rule management, proposal and Inbox UI, floor-warning UX, device acceptance; no mobile work belongs to VF-020E)
-
-VF-021 — Financial Connections & Import is a separate strategic stream: consent-driven, read-only bank/application connections, import, reconciliation and statistics. Its discovery may run in parallel with VF-020; implementation is gated by provider, security, privacy and legal readiness.
+VF-021 — Financial Connections & Import is a separate strategic stream: consent-driven, read-only bank/application
+connections, import, reconciliation and statistics. Implementation is gated by provider, security, privacy and legal
+readiness.
 
 7. Later Capabilities
 
@@ -201,19 +257,22 @@ Push notifications and scheduled (calendar-based) rules are not part of the firs
 
 8. Current Development Direction
 
-Current implemented finance foundation (including Account Transfers and the Financial Overview)
-        ↓
-VF-020A Smart Goals & Rules contract (approved)
-        ↓
-VF-020B Goals hardening (done) → VF-020C Goal Account allocations (done: C1 → production migration → C2 → C3) → VF-020D Goal priorities (done: D1–D5, production 7c1e5a9b3d28) → VF-020E Rules engine (backend; contract E1 merged, E2 complete and applied to production, E3 merged, E4 schema applied to production, E5 merged, E6 merged and applied to production, E7, E8, E9A and E9B merged, E10 dispatcher on its local feature branch and not yet pushed; E9A not yet applied to production) → VF-020F Mobile & acceptance
-        ↓
-later product capabilities
+The sequence of section 4. Within VF-GOALS-PLANNING-FINAL, inside the MVP:
 
-In parallel: VF-021 Financial Connections & Import discovery (implementation gated separately).
+- **VF-GOALS-PLANNING-002C3** — one read-only planning view that brings together Goal plans, the history comparison and
+  future obligations. Today the combined overview reports `future_obligations_not_modelled`, the bills projection is shown
+  next to it and is deliberately not subtracted from historical net flow. 002C3 adds that step without counting a bill
+  twice: historical Expenses already contain past bill payments, so only payments linked to an obligation can be removed
+  from the history, and unlinked ones must be reported as a limitation. Backend-owned Decimal arithmetic; no new ledger,
+  planner or rules engine.
 
-The Financial Overview was deliberately prioritized before Goal ↔ Account semantics discovery (VF-019 decision Q10).
+After the MVP:
 
-Mobile remains the primary client. The web client comes later and is not the immediate next client milestone.
+1. VF-021 Financial Connections & Import.
+2. Mobile financial message ingestion and reconciliation.
+3. Read-only AI Financial Assistant over existing backend tools, later planning simulations and rule suggestions.
+4. Investment management and portfolio analytics.
+5. Controlled AI-assisted financial automation.
 
 9. Known Follow-ups
 

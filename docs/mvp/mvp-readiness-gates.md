@@ -3,6 +3,8 @@
 Date: 2026-10-27. Supersedes the tier assessment in [mvp-design-readiness.md](mvp-design-readiness.md) (kept as history).
 A gate passes only when its **evidence** exists and is stored (a committed file, a CI run URL/SHA, or a signed
 checklist). "Today" is the status on `main` @ `08d985c` plus documentation commit `7754a94` and this task.
+**The "Today" column and the gap counts are historical (2026-10-27); current status and the remaining backlog are in
+[../roadmap.md](../roadmap.md) sections 1 and 4.** The gate criteria themselves are unchanged.
 Numeric thresholds marked *initial* are engineering proposals the owner may adjust; changing one requires a
 recorded edit to this file.
 
