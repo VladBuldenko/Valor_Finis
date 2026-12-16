@@ -415,6 +415,8 @@ Every item is unverified until the operator records it. None of them changes any
 - [ ] **Deployed commit SHA** (Render → service → Events / latest deploy). Compare with `origin/main`.
 - [ ] **Auto-deploy** (Render → service → Settings: branch and auto-deploy; also pull request previews). With auto-deploy
       on, merging **any** pull request, documentation included, deploys all of `main`.
+- [ ] **Deploy commands** (Render → service → Settings): neither a Pre-Deploy Command nor a Docker Command override runs
+      `alembic`. The image itself starts only the API; a migration run by a deploy would bypass every gate here.
 - [ ] **Alembic revision** of the production database: `SELECT version_num FROM alembic_version;`
 - [ ] **Runtime and schema compatibility**: the build on `main` needs `a3f9d7c25e84`. A deployed build that is newer than
       the revision answers 500 on the affected endpoints; do not merge if the deploy would introduce or widen that gap
@@ -433,3 +435,15 @@ Every item is unverified until the operator records it. None of them changes any
   ```
 
   Expected: `can_create` and `can_identify_server` are true and the second query returns no rows.
+
+### 16.1 Merge and deployment order
+
+Merging the release tooling changes no API behaviour: the runtime imports none of the new modules, and the `env.py`
+checks act only in a guarded run. What a merge can change is **which build is deployed**, because auto-deploy ships all of
+`main`.
+
+1. Complete the checklist above.
+2. Turn auto-deploy off. Skip only if the deployed SHA already equals `main` and no deploy command runs `alembic`.
+3. Merge the release tooling pull request (required checks green), then the status documentation pull request.
+4. Run the maintenance window (section 15) from a checkout of the merged `main`.
+5. Deploy `main`, run the smoke checks of 15.5, then turn auto-deploy on again.

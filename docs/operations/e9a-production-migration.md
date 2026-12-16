@@ -336,5 +336,11 @@ whole backend suite on 2026-12-13: 4103 passed, 69 skipped and **6 failed**; the
   `test_sr03_the_test_mode_announces_itself_and_a_local_test_database_still_works`) failed while a second full suite ran on
   the same machine; they passed alone three times and in a rerun of their module. Treat them as intermittent under load.
 
+Other runs, all local on macOS:
+- **PostgreSQL 16** (containerized), whole backend suite, 2026-12-13: 4108 passed, 70 skipped, 0 failed.
+- **PostgreSQL 18.1**, release verification modules, 2026-12-14: 535 passed, 4 skipped (three cases have no parent by
+  design, one needs a Unix socket).
+- **PostgreSQL 17** (the same Supabase image), the cases changed on 2026-12-14: 47 passed, 2 skipped.
+
 The 66 tests that run a real restore are skipped on a containerized server. The `release-verification` job of
 `backend-ci.yml` runs them on a PostgreSQL 17 cluster local to the CI runner and fails if any of them is skipped.
