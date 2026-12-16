@@ -179,10 +179,11 @@ acceptance criteria still have to be added. The agreed development sequence is:
 | Stage | What this record can attach to it |
 |---|---|
 | 1. VF-MVP-FINAL-001 (current) | migration release closure: items 1 to 3 below and the CI item 10 |
-| 2. VF-MVP-MOBILE-FINAL | proposed mapping: items 5, 6, 8 and 9 |
-| 3. VF-GOALS-FINAL | scope is not written down in this repository; it must be agreed before the stage starts |
-| 4. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
-| 5. VF-MVP-RELEASE-001 | proposed mapping: items 4 and 7, release gates, acceptance of the final build |
+| 2. VF-MVP-STAGING-001 | proposed mapping: item 7 |
+| 3. VF-MVP-MOBILE-FINAL | proposed mapping: items 5, 6, 8 and 9 |
+| 4. VF-GOALS-FINAL | scope is not written down in this repository; it must be agreed before the stage starts |
+| 5. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
+| 6. VF-MVP-RELEASE-001 | proposed mapping: item 4, release gates, acceptance of the final build |
 
 The stage names and their order are the owner's. The item mapping is engineering's proposal, not an approved scope.
 
