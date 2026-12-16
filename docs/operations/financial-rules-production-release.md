@@ -124,12 +124,12 @@ classified. **STOP:** connectivity fails or the cause is unexplained: fix that f
 ## 5. Gate B - E9A backup and restore verification
 
 **Entry:** Gate A PASS with `e9a_preflight` PASS; written authorization B.
-**Procedure and evidence:** [e9a-production-migration.md](e9a-production-migration.md) section 4: logical dump,
-SHA-256, `pg_restore --list`, restore into a throwaway `*_test` database, `e9a_preflight` on the restored copy, and
-the sealed receipt that `verify_backup_restore.sh` produces after performing the restore and the restored-copy preflight
-(same section). Gate B authorization must also state the owner's acceptance of the residual risk that software cannot prove the
-dump came from the production *server* (E9A runbook section 4) and of the limits of the local-server proof; without that acceptance the gate stays BLOCKED.
-**PASS:** the checksum verifies, the restore completes, and the restored `row_count:*` rows equal production's.
+**Procedure and evidence:** [e9a-production-migration.md](e9a-production-migration.md) section 4: the owner's authorized
+target pin, `take_backup.sh` (dump and source manifest of one snapshot) and `verify_backup_restore.sh` (restore into a
+throwaway `*_test` database, comparison of every `public` table with the manifest, `e9a_preflight` on the restored copy,
+sealed receipt). Gate B authorization must quote the `PIN_ID` and state the owner's acceptance of the residual risks listed
+in section 4.4 of that runbook; without that acceptance the gate stays BLOCKED.
+**PASS:** the verifier writes the receipt.
 **STOP:** any mismatch or error. **Recovery:** delete the local copies per the owner's retention rule; nothing in
 production changed. **Notes:** provider snapshots/PITR are additional, UNKNOWN until checked, and do not replace
 the verified dump.
@@ -139,10 +139,10 @@ the verified dump.
 **Entry:** Gate B PASS; a fresh `e9a_preflight` PASS in the same window; written authorization C naming revision
 `a7c3e91d5b24`; a maintenance moment with low write traffic on `financial_rules`.
 **Procedure:** [e9a-production-migration.md](e9a-production-migration.md) section 5: only
-`BACKUP_EVIDENCE_FILE=<receipt> ./run_guarded_migration.sh a7c3e91d5b24 <db>`, which fails closed (backup evidence,
-endpoint proof, `alembic current`, preflight, and a repeat of the proof and revision) before the exact-revision upgrade
+`BACKUP_EVIDENCE_FILE=<receipt> AUTHORIZED_TARGET_PIN=<pin> AUTHORIZED_TARGET_PIN_ID=<id> ./run_guarded_migration.sh a7c3e91d5b24 <db>`,
+which fails closed (backup evidence, endpoint proof, authorized target, `alembic current`, preflight, and a repeat of the proof and revision) before the exact-revision upgrade
 and verifies afterwards; never a hand-typed `alembic upgrade`, never `head`.
-**PASS:** the runner exits 0. **STOP:** exit 11 (nothing changed), 12 (upgrade failed, nothing committed) or 13
+**PASS:** the runner exits 0. **STOP:** any other exit (section 15.4): 11 (nothing changed), 12 (upgrade failed, nothing committed), 15 (inconclusive) or 13
 (migrated but a post-check failed: report); re-verify with the preflight and stop. **Recovery:** the migration is one transaction; see the E9A runbook section 8 for what a
 downgrade can and cannot do. **Authorization:** C.
 
@@ -169,8 +169,9 @@ grant together with C but must name; a later re-run needs A.
 **Entry:** Gate E PASS; a fresh `e10_preflight` PASS immediately before; written authorization F naming revision
 `c4d8a2f6e193`.
 **Procedure:** [e10-production-migration.md](e10-production-migration.md) section 3
-only `BACKUP_EVIDENCE_FILE=<pre-E10 receipt> ./run_guarded_migration.sh c4d8a2f6e193 <db>` (same guards and exit codes). No lock on an existing table is taken.
-**PASS:** the runner exits 0. **STOP:** exit 11, 12 or 13; verify with the preflight and stop. **Recovery:** see the E10 runbook
+only `BACKUP_EVIDENCE_FILE=<pre-E10 receipt> AUTHORIZED_TARGET_PIN=<pin> AUTHORIZED_TARGET_PIN_ID=<id> ./run_guarded_migration.sh c4d8a2f6e193 <db>`
+(same guards and exit codes). The revision locks no existing table; the runner's data guard blocks writes until the commit.
+**PASS:** the runner exits 0. **STOP:** any other exit (section 15.4); verify with the preflight and stop. **Recovery:** see the E10 runbook
 section 6; a downgrade is safe only after the dispatcher is disabled or switched to
 `RULE_DISPATCHER_ALERT_PROGRESS=off` and no run is active.
 
@@ -288,3 +289,161 @@ read-only session, for example `PGOPTIONS='-c default_transaction_read_only=on -
 
 **The system is not ready for production activation.** The next required step is the owner's authorization of
 Gate A.
+
+## 15. Maintenance window, recovery point and recovery (all five migration gates)
+
+The five pending revisions (`a7c3e91d5b24`, `c4d8a2f6e193`, `b8e2c5d1f739`, `e4a8c2d91b36`, `a3f9d7c25e84`) are applied
+in **one maintenance window with application writes paused**. There is no rolling or online variant. Each gate keeps its
+own authorization, backup, receipt and runner call.
+
+### 15.1 Before the window (read only)
+
+1. Gate A (section 4). Record the deployed SHA, the auto-deploy setting and the current revision. If the deployed build is
+   `main` and the revision is older than `a3f9d7c25e84`, the income, expense, analytics and future obligation endpoints are
+   expected to be answering 500 already.
+2. Turn automatic deploys off until the window is closed.
+3. Record from the provider dashboard which backups or point-in-time recovery exist and the time of the latest one, or
+   accept in writing that there is none.
+4. Agree a hard end time with the owner (proposal: 60 minutes for all five gates) and who may extend it.
+5. Check the tools: `psql` and `pg_dump` at least as new as the server, a local PostgreSQL restore server, the target pin.
+
+### 15.2 Recovery point: pause writes first, then back up
+
+1. Suspend the web service; confirm that no cron job runs the dispatcher; do not edit data in the provider's table or SQL
+   editor. Sign-in traffic may continue: it writes `auth`, which these revisions do not touch.
+2. Confirm the pause. This must return no rows other than sessions you can name:
+
+   ```sql
+   SELECT pid, usename, application_name, state, xact_start FROM pg_stat_activity
+   WHERE datname = current_database() AND pid <> pg_backend_pid() AND (state <> 'idle' OR xact_start IS NOT NULL);
+   ```
+
+3. **Only now** take the gate's backup and verify it by restore (`take_backup.sh`, `verify_backup_restore.sh`). That
+   verified dump, taken after writes stopped, is the gate's recovery point.
+4. Copy the dump, manifest and receipt to a second, private place and keep all of them until the release is accepted.
+
+The migration does not start unless **every** `public` table still equals that snapshot (`VF_MIGRATION_BACKUP_STALE`
+names the tables). That check detects a pause that did not hold; it is not a way to recover anything.
+
+**Coverage.** The backup and the receipt cover the rows of schema `public` only. `auth` (users), `storage` (receipt
+files), roles and provider settings are **not** covered; they depend on the provider's own backups.
+
+### 15.3 Execution bounds and abort
+
+| Bound | Value | On expiry |
+|---|---|---|
+| Waiting for a lock | 5 s in the migration, 2 s in the checks | the step fails; nothing is changed |
+| One statement | 60 s in the migration, 10 s in the checks, 5 min in the backup snapshot session | the step fails; nothing is changed |
+| The whole migration transaction | 10 min (PostgreSQL 17 or newer; PostgreSQL 16 has no such bound) | the server ends the session; the transaction rolls back |
+| The window | the agreed hard end time | finish the running gate, start no new one |
+
+To abort a running gate press Ctrl-C once in the runner's terminal. The upgrade process is stopped and the server rolls the
+transaction back when its current statement ends (at most 60 s), unless it had already committed. Then read the revision
+with the gate's preflight and check `pg_stat_activity` for `vf-guarded-migration-<revision>`. Do not terminate sessions
+you do not own, and do not start another run while that session exists.
+
+### 15.4 Outcomes
+
+Writes stay paused between gates and until the last post-check has passed.
+
+| Runner exit | Meaning | Action |
+|---|---|---|
+| 0 | migrated and verified | next gate |
+| 11 | stopped before the upgrade; nothing changed | fix the cause, start again from the preflight |
+| 12 | upgrade failed; the revision was read back as the parent | nothing to recover; verify with the preflight |
+| 13 | migrated; a post-check reported a failed check | keep writes paused, investigate (15.5); never downgrade or rerun on this basis |
+| 14 | migration lock lost; the message states the revision read back | verify before anything else |
+| 15 | **inconclusive**: a post-check could not run, or a failure was reported although the revision is the target, or the revision cannot be read | not a confirmed violation and not a rollback: read the revision, run the named post-checks by hand with `run_readonly_check.sh` (without the runner's baseline the history rows are `INFO` only) |
+| 130, 143 | interrupted | outcome not confirmed: read the revision first |
+
+In every case record the revision the database is left at before resuming the service; the deployed build needs
+`a3f9d7c25e84` for all of its endpoints.
+
+### 15.5 Recovery
+
+A failed upgrade is one transaction and needs no restore. A restore is considered only for data that is **confirmed**
+damaged after a commit. It is a separate decision with its own written authorization, taken while writes are still paused.
+Prefer a fix of the identified rows, compared against the dump restored locally.
+
+**Restoring the rows of schema `public`** from the gate's verified dump. It keeps the schema, owners, grants, default
+privileges and `alembic_version`. Only the tables the dump holds are emptied and reloaded; tables added later are left
+alone, newer nullable columns come back empty and sequences are not rewound. Rows written after the dump are lost. The
+foreign keys of `public` are dropped and recreated inside the same transaction (a plain data load fails on their order), so
+a restore that would leave a broken reference fails as a whole. **Never drop and recreate schema `public` on the hosted
+project**: that removes the provider's schema grants and default privileges. Use the direct or session-mode endpoint, `PG*`
+variables, `PGTZ` and `PGOPTIONS` unset, in an empty private directory:
+
+<!-- recovery:restore -->
+```bash
+umask 077
+pg_restore -l "$DUMP" | grep ' TABLE DATA public ' | grep -v ' TABLE DATA public alembic_version ' > restore.list
+pg_restore --data-only -L restore.list -f rows.sql "$DUMP"
+{ cat <<'SQL'
+SET search_path = '';
+CREATE TEMP TABLE restore_fk ON COMMIT DROP AS
+  SELECT conrelid::regclass AS tbl, conname, pg_get_constraintdef(oid) AS def
+  FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace;
+SELECT format('ALTER TABLE %s DROP CONSTRAINT %I', tbl, conname) FROM restore_fk \gexec
+SQL
+  sed -n 's/^COPY \([^ ]*\) .*FROM stdin;$/\1/p' rows.sql | paste -sd, - | sed 's/^/TRUNCATE /; s/$/;/'
+  cat rows.sql
+  echo "SELECT format('ALTER TABLE %s ADD CONSTRAINT %I %s', tbl, conname, def) FROM restore_fk \gexec"
+} | psql -X -q -v ON_ERROR_STOP=1 --single-transaction -f -
+```
+
+Then compare every restored table with the dump, over the columns the dump has. No line may be printed:
+
+<!-- recovery:verify -->
+```bash
+grep '^COPY ' rows.sql | while IFS= read -r head; do
+  spec="${head#COPY }"; spec="${spec% FROM stdin;}"; table="${spec%% (*}"; columns="${spec#* (}"; columns="${columns%)}"
+  diff <(awk -v head="$head" '$0 == head {inside = 1; next} inside && $0 == "\\." {exit} inside' rows.sql | LC_ALL=C sort) \
+       <(psql -X -q -At -v ON_ERROR_STOP=1 -c "COPY (SELECT $columns FROM $table) TO STDOUT" | LC_ALL=C sort) >/dev/null || echo "DIFFERS: $table"
+done
+```
+
+A failed restore changes nothing (one transaction). Delete `rows.sql` afterwards: it holds real records. Damage to the schema itself, or a lost database, is not covered by this
+procedure: it needs the provider's backup or point-in-time recovery, whose coverage is unverified until step 15.1.3.
+
+**Resume:** restore the service, check accounts, expenses, income, analytics and future obligations with an authorized
+user, then turn automatic deploys back on.
+
+## 16. Operator checklist before authorizing a merge or a migration (read only)
+
+Every item is unverified until the operator records it. None of them changes anything.
+
+- [ ] **Deployed commit SHA** (Render → service → Events / latest deploy). Compare with `origin/main`.
+- [ ] **Auto-deploy** (Render → service → Settings: branch and auto-deploy; also pull request previews). With auto-deploy
+      on, merging **any** pull request, documentation included, deploys all of `main`.
+- [ ] **Deploy commands** (Render → service → Settings): neither a Pre-Deploy Command nor a Docker Command override runs
+      `alembic`. The image itself starts only the API; a migration run by a deploy would bypass every gate here.
+- [ ] **Alembic revision** of the production database: `SELECT version_num FROM alembic_version;`
+- [ ] **Runtime and schema compatibility**: the build on `main` needs `a3f9d7c25e84`. A deployed build that is newer than
+      the revision answers 500 on the affected endpoints; do not merge if the deploy would introduce or widen that gap
+      before the migration window.
+- [ ] **Existing backups** (Supabase → Database → Backups): what exists, the latest time, the retention, and whether
+      point-in-time recovery is enabled.
+- [ ] **Connection mode**: the direct or session-mode endpoint (port 5432), never the transaction pooler (port 6543).
+- [ ] **Migration role permissions**, all three queries, with the role that will migrate:
+
+  ```sql
+  SELECT current_user, has_schema_privilege(current_user, 'public', 'CREATE') AS can_create,
+         has_function_privilege(current_user, 'pg_control_system()', 'EXECUTE') AS can_identify_server;
+  SELECT relname, pg_get_userbyid(relowner) AS owner FROM pg_class
+  WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND NOT pg_has_role(current_user, relowner, 'USAGE');
+  SELECT current_setting('server_version') AS server_version;
+  ```
+
+  Expected: `can_create` and `can_identify_server` are true and the second query returns no rows.
+
+### 16.1 Merge and deployment order
+
+Merging the release tooling changes no API behaviour: the runtime imports none of the new modules, and the `env.py`
+checks act only in a guarded run. What a merge can change is **which build is deployed**, because auto-deploy ships all of
+`main`.
+
+1. Complete the checklist above.
+2. Turn auto-deploy off. Skip only if the deployed SHA already equals `main` and no deploy command runs `alembic`.
+3. Merge the release tooling pull request (required checks green), then the status documentation pull request.
+4. Run the maintenance window (section 15) from a checkout of the merged `main`.
+5. Deploy `main`, run the smoke checks of 15.5, then turn auto-deploy on again.

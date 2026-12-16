@@ -119,7 +119,8 @@ class TestRepository:
         runner = (REPOSITORY_ROOT / "docs/operations/sql/run_guarded_migration.sh").read_text(encoding="utf-8")
 
         assert "staging_ops" not in runner and "VF_STAGING_BINDING" not in runner
-        assert 'refuse "only revisions a7c3e91d5b24 and c4d8a2f6e193 may be applied with this runner"' in runner
+        assert ('refuse "only revisions a7c3e91d5b24, c4d8a2f6e193, b8e2c5d1f739, e4a8c2d91b36 and a3f9d7c25e84 '
+                'may be applied with this runner"') in runner
 
     def test_the_alembic_hook_is_inert_without_the_binding_variable(self):
         env_source = (REPOSITORY_ROOT / "services/api/alembic/env.py").read_text(encoding="utf-8")
