@@ -71,6 +71,9 @@ QA-1 provides the safe means to build (bootstrap) and seed it; the reset is defe
 
 ### 2.1 Selected MVP architecture (documented decision; nothing is provisioned)
 
+> **2026-12-16, pending owner confirmation (OI-04):** [setup-guide.md](setup-guide.md) places `valor_staging` as a second
+> database on the staging Supabase project instead of a dedicated PostgreSQL server, and is the current step-by-step guide.
+
 | Component | Selection |
 |---|---|
 | Auth and Storage | A **separate staging Supabase project** (own URL, keys, Auth users, Storage bucket) |

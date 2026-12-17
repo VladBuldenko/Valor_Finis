@@ -40,6 +40,9 @@ Statuses: `UNKNOWN` / `PROVIDED` / `VERIFIED` / `BLOCKED`.
 
 ## Items that are decisions, not values
 
+- **OI-04, proposal of 2026-12-16 (not yet confirmed):** `valor_staging` as a second database on the staging Supabase project;
+  see [setup-guide.md](setup-guide.md). It supersedes the dedicated-server selection below only when the owner confirms it.
+
 - **OI-04** is a genuine architecture question the repository cannot answer: whether a database named `*_staging` can be created
   inside a hosted Supabase project, or whether staging uses a separate PostgreSQL server for the application tables. The independent review
   recommended, and the owner's reduced-scope MVP simplification (2026-11-04) selects as the documented direction, **architecture A** (a separate staging Supabase project for Auth and Storage plus a dedicated PostgreSQL 17 database
