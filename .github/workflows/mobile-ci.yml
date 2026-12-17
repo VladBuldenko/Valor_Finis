@@ -19,6 +19,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The QA evidence rules live at the repository root and need only Node: no dependencies are installed.
+  qa-evidence:
+    name: QA evidence checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: apps/mobile/.nvmrc
+
+      - name: QA tool tests
+        run: node --test tools/qa/*.test.mjs
+
+      - name: Validate QA evidence
+        run: node tools/qa/validate-qa-evidence.mjs
+
   mobile-checks:
     name: Mobile typecheck, lint and unit tests
     runs-on: ubuntu-latest
