@@ -17,7 +17,7 @@ Supabase, Render, production, staging or shared database was contacted. No crede
 | API | FastAPI, `AUTH_MODE=supabase`, loopback only |
 | Database | Disposable database in a scratch PostgreSQL 18 cluster, **recreated empty and migrated to head `a3f9d7c25e84`** (so the `rule_alerts` table (E9A) exists, unlike a production that has not applied it) |
 | Users | Synthetic users A (all journeys), B (isolation checks), R (password recovery) on a disposable Auth stack |
-| Method | Journey actions were performed **in the UI**. Preconditions and verification used the API and direct SQL against the disposable database (marked "API" below). Screenshots are in [qa-evidence/acceptance-002](qa-evidence/acceptance-002/) |
+| Method | Journey actions were performed **in the UI**. Preconditions and verification used the API and direct SQL against the disposable database (marked "API" below). Screenshots are in [local-acceptance-002/](local-acceptance-002/) |
 
 ## 2. Results
 
