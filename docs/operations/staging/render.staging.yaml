@@ -1,0 +1,35 @@
+# VF-MVP-STAGING-001: Render Blueprint of the STAGING API only. It is not at the repository root on purpose: it is used
+# only when the owner selects it as the "Blueprint Path" of a new Blueprint. It declares no database and no paid resource.
+# Every value marked `sync: false` is typed into the dashboard; none of them is ever a production value.
+services:
+  - type: web
+    name: valor-api-staging
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    rootDir: services/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: AUTH_MODE
+        value: supabase
+      - key: RECEIPT_STORAGE_DRIVER
+        value: supabase
+      - key: RECEIPT_STORAGE_BUCKET
+        value: receipts-staging
+      - key: RECEIPT_OCR_DRIVER
+        value: tesseract
+      # Makes the API refuse to start on anything but this project and a *_staging database.
+      - key: STAGING_PROJECT_REF
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

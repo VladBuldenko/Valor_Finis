@@ -1,7 +1,8 @@
 import os
-from typing import Optional
+from typing import Mapping, Optional
 
 from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
 
 
 load_dotenv()
@@ -405,6 +406,64 @@ def validate_receipt_storage_configuration(
         )
 
 
+# Refuses to start a staging API that is configured with anything but its own staging resources.
+# This function exists because the operator tools' identity guard does not cover the running
+# API: a production value pasted into the staging service's settings would otherwise connect silently.
+# It is inert unless STAGING_PROJECT_REF is set, which only a staging deployment sets.
+# Parameters:
+# - staging_project_ref: reference of the staging Supabase project, or None outside staging.
+# - auth_mode: configured authentication mode.
+# - supabase_url: configured Supabase project URL.
+# - database_url: configured database URL.
+# - environ: process environment, checked for libpq variables that redirect a connection.
+# Returns:
+# - None.
+# Raises:
+# - ValueError with a fixed message (never a URL, host or credential).
+def validate_staging_isolation(
+    staging_project_ref: Optional[str],
+    auth_mode: str,
+    supabase_url: Optional[str],
+    database_url: str,
+    environ: Mapping[str, str],
+) -> None:
+    if not staging_project_ref:
+        return
+
+    def refuse(reason: str) -> None:
+        raise ValueError(f"Staging isolation check failed: {reason}.")
+
+    if auth_mode != "supabase":
+        refuse("AUTH_MODE must be supabase")
+
+    if (supabase_url or "").rstrip("/") != f"https://{staging_project_ref}.supabase.co":
+        refuse("SUPABASE_URL is not the staging project named by STAGING_PROJECT_REF")
+
+    if any(environ.get(name) for name in ("PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE")):
+        refuse("libpq variables that redirect the database connection must be unset")
+
+    try:
+        url = make_url(database_url)
+    except Exception:
+        url = None
+
+    if url is None or not url.host:
+        refuse("DATABASE_URL is not a database URL with a host")
+
+    if set(url.query) - {"sslmode", "sslrootcert", "connect_timeout", "application_name"}:
+        refuse("DATABASE_URL has parameters that can redirect the connection")
+
+    if not (url.database or "").endswith("_staging"):
+        refuse("the database name must end with _staging")
+
+    # A Supabase database is identified by its project: in the host (direct) or in the user name (pooler).
+    host = url.host.lower().rstrip(".")
+
+    if host.endswith((".supabase.co", ".supabase.com")):
+        if host != f"db.{staging_project_ref}.supabase.co" and not (url.username or "").endswith(f".{staging_project_ref}"):
+            refuse("the database belongs to a different Supabase project")
+
+
 class AppSettings:
     """
     Application settings.
@@ -514,6 +573,14 @@ class AppSettings:
             supabase_url=self.supabase_url,
             supabase_secret_key=self.supabase_secret_key,
             receipt_storage_bucket=self.receipt_storage_bucket,
+        )
+
+        validate_staging_isolation(
+            staging_project_ref=(os.getenv("STAGING_PROJECT_REF") or "").strip() or None,
+            auth_mode=self.auth_mode,
+            supabase_url=self.supabase_url,
+            database_url=self.database_url,
+            environ=os.environ,
         )
 
     @property
