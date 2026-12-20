@@ -132,6 +132,27 @@ export function resendSecondsLeft(sentAtMs: number | null, nowMs: number): numbe
   return Math.min(RESEND_COOLDOWN_SECONDS, Math.max(0, left));
 }
 
+// Whether two typed addresses name the same mailbox for the purpose of a resend cooldown
+// (surrounding spaces and letter case never make a different address).
+export function isSameAddress(a: string, b: string): boolean {
+  return normalizeEmail(a).toLowerCase() === normalizeEmail(b).toLowerCase();
+}
+
+// What the request screen may say about the LAST request for the address NOW typed (D-05).
+// A "link sent" notice and the resend cooldown belong to the address the link was sent to:
+// once the field holds a different address, the notice is not shown and the cooldown does not
+// apply to it, so the screen never names one address next to a field holding another.
+// `sentTo` is the address of the last successful request (null when none).
+export function resendViewForAddress(
+  typed: string,
+  sentTo: string | null,
+  secondsLeft: number,
+): { showNotice: boolean; secondsLeft: number } {
+  const same = sentTo !== null && isSameAddress(typed, sentTo);
+
+  return { showNotice: same, secondsLeft: same ? secondsLeft : 0 };
+}
+
 type AuthResponse = { data: { session: unknown | null } | null; error: unknown };
 type PlainResponse = { error: unknown };
 

@@ -206,7 +206,7 @@ The stage names and their order are the owner's. The item mapping is engineering
 | 6 | **R** Acceptance of J01-J20 and of planning, bills and linking on a physical device against the released backend | QA |
 | 7 | **R** Staging environment (gate BR-5 requires acceptance against staging) | owner + engineering |
 | 8 | Server-date labels beyond the rule preview (M18); accessibility pass (M20) | P1 |
-| 9 | Open minor defects D-01 to D-06 of local acceptance 002 (confirm D-01 on a device) | P1 |
+| 9 | Minor defects D-01 to D-06 of local acceptance 002: D-02 to D-06 fixed in VF-MVP-MOBILE-FINAL-002 (tests; D-06 also seen in the simulator); D-01 (first tap under an open keyboard): every form `ScrollView` already sets `keyboardShouldPersistTaps="handled"` and a test now keeps it so, no other code cause was found, **owner device acceptance of D-01 and of the visual fixes is still pending** | P1 |
 | 10 | Real backup-restore tests skip in the containerized CI job; the release branch adds a PostgreSQL 17 job that runs them (closed when it is green and merged). Hosted Supabase itself is not exercised | P1 |
 
 4.2 Release gates: proposed simplifications (none is in effect)

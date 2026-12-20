@@ -19,11 +19,22 @@ export function validateBudgetForm(
     return "Name is required.";
   }
 
-  const numericLimitAmount = Number(
-    values.limitAmount.trim().replace(",", "."),
-  );
+  const limitText = values.limitAmount.trim().replace(",", ".");
 
-  if (!Number.isFinite(numericLimitAmount) || numericLimitAmount <= 0) {
+  // Three different problems, three different messages (D-02): nothing entered, an entry that
+  // is not a number at all, and a number that is not a usable limit. The accepted values are
+  // unchanged; only what is said about the refused ones differs.
+  if (limitText === "") {
+    return "Limit amount is required.";
+  }
+
+  const numericLimitAmount = Number(limitText);
+
+  if (!Number.isFinite(numericLimitAmount)) {
+    return "Limit amount must be a number, for example 400.00.";
+  }
+
+  if (numericLimitAmount <= 0) {
     return "Limit amount must be greater than zero.";
   }
 

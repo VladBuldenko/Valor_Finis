@@ -16,7 +16,7 @@ import { useAuth } from "../auth/auth-context";
 import { createSubmitGuard } from "./financial-rule-actions";
 import { describeRuleError } from "./financial-rule-errors";
 import { financialRuleKeys } from "./financial-rule-query-keys";
-import { proposalStatusInfo, isProposalActionable } from "./financial-rule-presentation";
+import { proposalStatusInfo, isProposalActionable, proposalExpiryLabel } from "./financial-rule-presentation";
 import { financialRulesService } from "./financial-rule.service";
 import type { ProposalDecision } from "./financial-rule-presentation";
 import {
@@ -59,6 +59,8 @@ export function ProposalDetailScreen() {
   const userId = session?.user.id;
   const guard = useRef(createSubmitGuard()).current;
   const [result, setResult] = useState<DecisionResult | null>(null);
+  // Read once per visit: the wording of the expiry line only needs "is the deadline still ahead".
+  const [now] = useState(() => Date.now());
   const key = userId ? financialRuleKeys.proposalDetail(userId, id) : SIGNED_OUT;
 
   const query = useQuery({
@@ -134,6 +136,7 @@ export function ProposalDetailScreen() {
   const status = proposalStatusInfo(proposal.status);
   const busy = decision.isPending;
   const actionable = isProposalActionable(proposal.status);
+  const expiryLabel = proposalExpiryLabel(proposal.status, proposal.expires_at, now);
   const showApplied = proposal.status === "executed" || proposal.status === "executed_partial";
   const explanation = proposalExplanation(proposal.status);
 
@@ -172,9 +175,11 @@ export function ProposalDetailScreen() {
             Available for this suggestion now: {proposal.confirm_capacity} {proposal.currency}
           </Text>
         ) : null}
-        <Text style={styles.helperText}>
-          {proposal.status === "awaiting_confirmation" ? "Expires" : "Expiry was"} {formatTime(proposal.expires_at)}
-        </Text>
+        {expiryLabel ? (
+          <Text style={styles.helperText}>
+            {expiryLabel} {formatTime(proposal.expires_at)}
+          </Text>
+        ) : null}
 
         {result ? (
           <Text style={styles.noticeText} accessibilityLiveRegion="polite" accessibilityRole="alert">

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { COPY } from "./financial-rule-copy.ts";
 import {
+  alertHeadingInfo,
   alertLevelInfo,
   alertLevelInfoOrFallback,
   alertMessage,
@@ -14,6 +15,7 @@ import {
   isProposalActionable,
   KNOWN_REASON_CODES,
   previewEffectText,
+  proposalExpiryLabel,
   previewNoticeTexts,
   previewOutcomeInfo,
   proposalOutcome,
@@ -204,5 +206,70 @@ describe("preview wording", () => {
   it("AUTO would_apply and CONFIRM would_hold are worded differently", () => {
     assert.notEqual(previewEffectText("would_apply"), previewEffectText("would_hold"));
     assert.match(String(previewEffectText("would_hold")), /Nothing is reserved until you confirm/);
+  });
+});
+
+// D-03: the expiry line follows the suggestion's real state and the clock.
+describe("proposalExpiryLabel", () => {
+  const NOW = Date.parse("2026-11-19T12:00:00Z");
+  const FUTURE = "2026-11-19T18:00:00Z";
+  const PAST = "2026-11-19T06:00:00Z";
+
+  it("never says the expiry 'was' when a settled suggestion's deadline is still ahead", () => {
+    for (const status of ["executed", "executed_partial", "rejected", "cancelled"] as const) {
+      assert.equal(proposalExpiryLabel(status, FUTURE, NOW), "Would have expired", status);
+    }
+  });
+
+  it("uses the past tense only for a deadline that has passed", () => {
+    for (const status of ["executed", "executed_partial", "rejected", "cancelled"] as const) {
+      assert.equal(proposalExpiryLabel(status, PAST, NOW), "Expiry was", status);
+    }
+  });
+
+  it("a waiting suggestion expires in the future and has expired in the past", () => {
+    assert.equal(proposalExpiryLabel("awaiting_confirmation", FUTURE, NOW), "Expires");
+    assert.equal(proposalExpiryLabel("awaiting_confirmation", PAST, NOW), "Expired");
+    assert.equal(proposalExpiryLabel("awaiting_confirmation", new Date(NOW).toISOString(), NOW), "Expired");
+  });
+
+  it("an expired suggestion always says it expired", () => {
+    assert.equal(proposalExpiryLabel("expired", PAST, NOW), "Expired");
+    assert.equal(proposalExpiryLabel("expired", FUTURE, NOW), "Expired");
+  });
+
+  it("shows no expiry line for an unreadable timestamp", () => {
+    for (const status of PROPOSAL_STATUSES) {
+      assert.equal(proposalExpiryLabel(status, "not a date", NOW), null, status);
+    }
+  });
+});
+
+// D-04: an overcommitment alert has no "minimum", so its heading must not say so.
+describe("alertHeadingInfo", () => {
+  it("names the overcommitment alert for what it is, keeping its level, tone and severity", () => {
+    const heading = alertHeadingInfo({ rule_type: "OVERCOMMITMENT_ALERT", level: "breached" });
+    const level = alertLevelInfo("breached");
+
+    assert.equal(heading.label, "More reserved than available");
+    assert.notEqual(heading.label, level.label);
+    assert.equal(heading.tone, level.tone);
+    assert.equal(heading.severity, level.severity);
+  });
+
+  it("keeps 'Below the minimum' for the minimum-unallocated floor alert", () => {
+    assert.equal(alertHeadingInfo({ rule_type: "MINIMUM_UNALLOCATED_FLOOR", level: "breached" }).label, "Below the minimum");
+  });
+
+  it("leaves every Budget alert level exactly as before", () => {
+    for (const level of ALERT_LEVELS) {
+      assert.deepEqual(alertHeadingInfo({ rule_type: "BUDGET_ALERT", level }), alertLevelInfo(level), level);
+    }
+  });
+
+  it("never uses the word 'minimum' for an overcommitment alert at any level", () => {
+    for (const level of ALERT_LEVELS) {
+      assert.doesNotMatch(alertHeadingInfo({ rule_type: "OVERCOMMITMENT_ALERT", level }).label, /minimum/i, level);
+    }
   });
 });

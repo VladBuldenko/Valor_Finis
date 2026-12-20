@@ -141,6 +141,33 @@ export function proposalStatusInfo(status: ProposalStatus): OutcomeInfo {
 export const isProposalActionable = (status: ProposalStatus): boolean =>
   status === "awaiting_confirmation";
 
+// The lead-in of the expiry line on a suggestion (D-03). The wording follows the
+// suggestion's real state AND the clock, so a settled suggestion whose confirmation
+// window had not run out yet never claims that the expiry "was" in the past.
+// null means the expiry is unreadable: the screen shows no expiry line at all.
+export function proposalExpiryLabel(status: ProposalStatus, expiresAt: string, now: number): string | null {
+  const expires = Date.parse(expiresAt);
+
+  if (!Number.isFinite(expires)) {
+    return null;
+  }
+
+  switch (status) {
+    case "awaiting_confirmation":
+      return expires > now ? "Expires" : "Expired";
+    case "expired":
+      return "Expired";
+    case "executed":
+    case "executed_partial":
+    case "rejected":
+    case "cancelled":
+      // Decided or cancelled before the deadline: the deadline never took effect.
+      return expires > now ? "Would have expired" : "Expiry was";
+    default:
+      return assertNever(status, "proposal status");
+  }
+}
+
 export type ProposalDecision = "confirm" | "reject";
 
 export type ProposalOutcome = {
@@ -267,6 +294,20 @@ const NEUTRAL_ALERT_LEVEL: AlertLevelInfo = { label: "Needs attention", tone: "a
 // For a level the app does not know (a newer server): a safe neutral label.
 export function alertLevelInfoOrFallback(level: string): AlertLevelInfo {
   return isAlertLevel(level) ? alertLevelInfo(level) : NEUTRAL_ALERT_LEVEL;
+}
+
+// The heading of one alert (D-04). The level alone is not enough: an Account episode is
+// "breached" both for a missing minimum (floor rule) and for more reserved than the Account
+// can cover (overcommitment rule, which has no minimum), so the rule type picks the words.
+// Only the words differ: the level, its severity and its tone are unchanged.
+export function alertHeadingInfo(alert: Pick<RuleAlert, "rule_type" | "level">): AlertLevelInfo {
+  const info = alertLevelInfoOrFallback(alert.level);
+
+  if (alert.rule_type === "OVERCOMMITMENT_ALERT" && alert.level === "breached") {
+    return { ...info, label: "More reserved than available" };
+  }
+
+  return info;
 }
 
 export function alertMessage(alert: Pick<RuleAlert, "rule_type" | "subject_type" | "subject_name" | "level">): string {

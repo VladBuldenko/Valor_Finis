@@ -66,6 +66,7 @@ this table and fails when a route is missing, when a "yes" is not backed by the 
 | `check-email.tsx` | `features/auth/check-email-screen.tsx` | form | none | no reads (MF-4: new screen, no server data) | n/a | n/a | n/a | n/a | — | done |
 | `forgot-password.tsx` | `features/auth/forgot-password-screen.tsx` | form | none | no reads (MF-4: new screen, no server data) | n/a | n/a | n/a | n/a | — | done |
 | `reset-password.tsx` | `features/auth/reset-password-screen.tsx` | form | none | no reads (MF-4: new screen, no server data) | n/a | n/a | n/a | n/a | — | done |
+| `+not-found.tsx` | `features/navigation/not-found-screen.tsx` | static | none | no reads (D-06: unknown route, no server data) | n/a | n/a | n/a | n/a | — | done |
 
 ## Foreground refetch (all screens)
 `app/_layout.tsx` installs `lib/app-focus-runtime.ts` once. It reports a real inactive/background → active change to
