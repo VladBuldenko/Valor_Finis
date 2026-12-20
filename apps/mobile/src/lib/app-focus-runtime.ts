@@ -13,5 +13,7 @@ export const installAppFocusRuntime = (): (() => void) =>
 
       return () => subscription.remove();
     },
-    getAppState: () => AppState.currentState,
+    // React Native 0.88 types currentState as possibly null/undefined; the focus logic only tests
+    // `=== "active"`, so an unknown state is reported as "unknown" (not active), exactly as before.
+    getAppState: () => AppState.currentState ?? "unknown",
   });

@@ -14,7 +14,8 @@ const subscribeAppState = (listener: (state: string) => void): (() => void) => {
   return () => subscription.remove();
 };
 
-const getAppState = (): string => AppState.currentState;
+// RN 0.88 types currentState as possibly null/undefined; unknown means "not active" (state === "active" is the only test).
+const getAppState = (): string => AppState.currentState ?? "unknown";
 
 // Mounted once in the root layout, inside SessionScope (see the provider).
 export function RulesEvaluationHost({ children }: { children: ReactNode }) {

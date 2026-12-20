@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { webcrypto } from "node:crypto";
 import { test } from "node:test";
+// Node's URL on purpose: React Native 0.81's global URL typing does not match what readFileSync accepts.
+import { URL } from "node:url";
 
 import {
   guardAgainstPlainPkce,

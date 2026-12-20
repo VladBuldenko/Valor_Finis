@@ -38,8 +38,8 @@ Mobile:
 
 - Node >=22.13.x for Expo development
 - TypeScript 6.0.x, strict
-- Expo SDK 57 / Expo Router 57
-- React 19.2.x / React Native 0.86.x
+- Expo SDK 58 / Expo Router 58
+- React 19.3.x / React Native 0.88.x
 - TanStack Query 5
 - Supabase JS 2
 - AsyncStorage 2.2.x
