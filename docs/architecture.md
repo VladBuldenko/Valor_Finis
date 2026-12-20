@@ -374,7 +374,7 @@ ownership check above, which remains mandatory regardless.
 
 8. Mobile Client Architecture
 
-apps/mobile is an Expo SDK 57 / React Native app using Expo Router, TanStack Query, and strict TypeScript.
+apps/mobile is an Expo SDK 58 / React Native app using Expo Router, TanStack Query, and strict TypeScript.
 
 Expo route / screen
         ↓

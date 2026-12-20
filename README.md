@@ -101,7 +101,7 @@ Net is recorded income minus recorded expenses. It is not a bank-reconciled cash
 | ORM | SQLAlchemy 2 |
 | Migrations | Alembic |
 | Authentication | Supabase Auth / development auth |
-| Mobile | Expo SDK 57, React Native, Expo Router, TanStack Query, TypeScript |
+| Mobile | Expo SDK 58, React Native, Expo Router, TanStack Query, TypeScript |
 | Testing | pytest, FastAPI TestClient |
 | Infrastructure | Docker, Docker Compose, Render (backend), Supabase (Auth, PostgreSQL, Storage) |
 | CI | GitHub Actions |
@@ -314,7 +314,7 @@ The development header is disabled when Supabase authentication mode is active.
 
 ## Mobile App
 
-The mobile client lives in `apps/mobile` (Expo SDK 57). It needs Node >= 22.13 and uses npm.
+The mobile client lives in `apps/mobile` (Expo SDK 58). It needs Node >= 22.13 and uses npm.
 
 ```bash
 cd apps/mobile

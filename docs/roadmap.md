@@ -17,22 +17,27 @@ operational** = nothing is verified: production, Render and Supabase were not ac
 |---|---|---|---|---|
 | Accounts, Income, Expenses, Categories, Budgets, Transfers, Receipts, Analytics, Financial Overview | yes | tests; simulator for J02-J05, J10-J12 | no | not verified |
 | Goals, reservations, priorities | yes | tests; simulator J06-J09 | no | not verified |
-| Financial Rules mobile, AUTO and CONFIRM, rule preview | yes | tests; simulator J13, J14 | no | not verified; needs pending migrations |
-| Proposals, Inbox, alerts, execution history | yes | tests; simulator J15-J18 | no | not verified; needs pending migrations |
+| Financial Rules mobile, AUTO and CONFIRM, rule preview | yes | tests; simulator J13, J14 | no | not verified |
+| Proposals, Inbox, alerts, execution history | yes | tests; simulator J15-J18 | no | not verified |
 | Registration and password recovery | yes | tests; simulator J19, J20 against a local Auth stack | no | not verified; provider settings unknown |
 | Income and Expense pagination | yes | automated tests only (merged after the last simulator run) | no | not verified |
 | Goal Planning, historical comparisons, combined savings overview | yes | automated tests only; no recorded acceptance | no | not verified |
-| Future Obligations and Expense-to-obligation linking | yes | automated tests only; no recorded acceptance | no | not verified; needs pending migrations |
+| Future Obligations and Expense-to-obligation linking | yes | automated tests only; no recorded acceptance | no | not verified |
 | Unattended execution (dispatcher) | CLI merged | tests | no | no cron job is documented as created; not claimed |
 
 Simulator evidence: [mvp/local-acceptance-002.md](mvp/local-acceptance-002.md) and
 [mvp/local-preflight-mobile-acceptance-001.md](mvp/local-preflight-mobile-acceptance-001.md). It is not staging, not a
 physical device and not Android.
 
-**Production schema (documented, not verified):** revision `e0503e9ca9d3`. `main` needs `a3f9d7c25e84`: five revisions are
-pending (`a7c3e91d5b24`, `c4d8a2f6e193`, `b8e2c5d1f739`, `e4a8c2d91b36`, `a3f9d7c25e84`). The backend is documented to deploy
-on merge, so if both statements still hold, production income, expense, analytics and future obligation endpoints are
-answering 500. Checking this comes first.
+**Production update, 2026-12-20 (owner-reported):** the five pending revisions (`a7c3e91d5b24`, `c4d8a2f6e193`,
+`b8e2c5d1f739`, `e4a8c2d91b36`, `a3f9d7c25e84`) were applied to production and the production schema is at `a3f9d7c25e84`,
+the head of `main`. After the migrations the owner confirmed that financial data is displayed again in the mobile app (Expo
+Go on a physical device). Both facts are the owner's statement; the migration outputs and receipts are not part of this
+repository and this record did not re-verify them. The earlier cause of the missing data was an inactive production Supabase
+project (Auth and Storage unavailable, backend answering `503`), compounded by the schema gap that returned `500` on Income,
+Expenses, analytics and future obligations. No provider backups existed. Staging is still not provisioned, so the Staging column above is
+unchanged, and the Production column cells that say "needs pending migrations" no longer carry that qualifier (they stay "not
+verified" by the project's own acceptance journeys).
 
 2. Implemented Foundation
 
@@ -100,7 +105,7 @@ Income feeds analytics only through the Financial Overview. Net is recorded inco
 
 2.5 Mobile Client (apps/mobile)
 
-Expo SDK 57, Expo Router, TanStack Query, TypeScript (strict)
+Expo SDK 58, Expo Router, TanStack Query, TypeScript (strict)
 
 Supabase email/password sign-in; protected routes
 
@@ -178,9 +183,9 @@ acceptance criteria still have to be added. The agreed development sequence is:
 
 | Stage | What this record can attach to it |
 |---|---|
-| 1. VF-MVP-FINAL-001 (current) | migration release closure: items 1 to 3 below and the CI item 10 |
+| 1. VF-MVP-FINAL-001 | migration release closure: items 1 to 3 below and the CI item 10; items 1 to 3 closed (owner-reported, section 1) |
 | 2. VF-MVP-STAGING-001 | proposed mapping: item 7 |
-| 3. VF-MVP-MOBILE-FINAL | proposed mapping: items 5, 6, 8 and 9 |
+| 3. VF-MVP-MOBILE-FINAL (current) | proposed mapping: items 5, 6, 8 and 9; started with the Expo SDK 58 upgrade (VF-MVP-MOBILE-FINAL-001) |
 | 4. VF-GOALS-FINAL | scope is not written down in this repository; it must be agreed before the stage starts |
 | 5. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
 | 6. VF-MVP-RELEASE-001 | proposed mapping: item 4, release gates, acceptance of the final build |
@@ -193,9 +198,9 @@ The stage names and their order are the owner's. The item mapping is engineering
 
 | # | Item | Kind |
 |---|---|---|
-| 1 | **R** Read-only production check: deployed SHA, auto-deploy setting, schema revision, provider backups | owner, gate A |
-| 2 | **R** Publish the guarded migration tooling (branch `fix/VF-MVP-FINAL-001-migration-release`): PR, green CI, merge | engineering |
-| 3 | **R** Apply the five pending revisions in one maintenance window, one authorization per gate | owner + engineering |
+| 1 | ~~**R** Read-only production check: deployed SHA, auto-deploy setting, schema revision, provider backups~~ done, gate A passed (owner-reported) | owner, gate A |
+| 2 | ~~**R** Publish the guarded migration tooling~~ done, merged (PR #138) | engineering |
+| 3 | ~~**R** Apply the five pending revisions, one authorization per gate~~ done, production at `a3f9d7c25e84` (owner-reported, section 1) | owner + engineering |
 | 4 | **R** Production Supabase Auth settings for sign-up and recovery: redirect `valorfinis://auth/callback`, SMTP, confirmation | owner |
 | 5 | **R** Installable build: bundle identifier, Android package and build profile are not defined (`app.json`, no `eas.json`) | engineering + owner |
 | 6 | **R** Acceptance of J01-J20 and of planning, bills and linking on a physical device against the released backend | QA |
@@ -228,7 +233,7 @@ Financial Overview (VF-019): discovery (VF-019A), backend (VF-019B, PR #67), mob
 VF-020A to VF-020F are merged: Goals hardening, Goal-Account reservations, priorities, the rules engine (outbox, rules,
 execution, AUTO, CONFIRM with holds, alerts, dispatcher CLI) and the mobile screens (PR #105-#111). The contract and the stage
 history are in [modules/smart-goals-rules.md](modules/smart-goals-rules.md); its stage table predates the merges. The
-dispatcher is not scheduled anywhere, and production needs the pending revisions before rules, proposals and alerts work.
+dispatcher is not scheduled anywhere, and the pending revisions were applied to production on the owner's report (section 1).
 
 Planning work on top of it is also merged: Goal Planning (VF-GOALS-PLANNING-001), history comparison (002A), combined
 savings overview (002B), Future Obligations (002C1) and manual Expense-to-obligation linking (002C2).
