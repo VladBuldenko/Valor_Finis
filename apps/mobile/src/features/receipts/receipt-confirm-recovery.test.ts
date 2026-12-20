@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+// Node's URL on purpose: React Native 0.81's global URL typing does not match what readFileSync accepts.
+import { URL } from "node:url";
 
 import { QueryClient } from "@tanstack/react-query";
 
