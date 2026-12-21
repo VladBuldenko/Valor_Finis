@@ -185,7 +185,7 @@ acceptance criteria still have to be added. The agreed development sequence is:
 |---|---|
 | 1. VF-MVP-FINAL-001 | migration release closure: items 1 to 3 below and the CI item 10; items 1 to 3 closed (owner-reported, section 1) |
 | 2. VF-MVP-STAGING-001 | proposed mapping: item 7 |
-| 3. VF-MVP-MOBILE-FINAL (current) | proposed mapping: items 5, 6, 8 and 9; started with the Expo SDK 58 upgrade (VF-MVP-MOBILE-FINAL-001) |
+| 3. VF-MVP-MOBILE-FINAL (current) | proposed mapping: items 5, 6, 8 and 9; Expo SDK 58 upgrade done (VF-MVP-MOBILE-FINAL-001, PR #142), defects D-02 to D-06 fixed (VF-MVP-MOBILE-FINAL-002, PR #143), standalone-build configuration prepared (VF-MVP-MOBILE-FINAL-003); the installable build itself is **not made** |
 | 4. VF-GOALS-FINAL | scope is not written down in this repository; it must be agreed before the stage starts |
 | 5. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
 | 6. VF-MVP-RELEASE-001 | proposed mapping: item 4, release gates, acceptance of the final build |
@@ -202,11 +202,11 @@ The stage names and their order are the owner's. The item mapping is engineering
 | 2 | ~~**R** Publish the guarded migration tooling~~ done, merged (PR #138) | engineering |
 | 3 | ~~**R** Apply the five pending revisions, one authorization per gate~~ done, production at `a3f9d7c25e84` (owner-reported, section 1) | owner + engineering |
 | 4 | **R** Production Supabase Auth settings for sign-up and recovery: redirect `valorfinis://auth/callback`, SMTP, confirmation | owner |
-| 5 | **R** Installable build: bundle identifier, Android package and build profile are not defined (`app.json`, no `eas.json`) | engineering + owner |
+| 5 | **R** Installable build: **configuration prepared** in VF-MVP-MOBILE-FINAL-003 (identifier `com.vladbuldenko.valorfinis`, `eas.json` profiles, `expo-dev-client`; see [operations/mobile-standalone-build.md](operations/mobile-standalone-build.md)). **BLOCKED on the owner:** confirm the identifier, create the EAS project, set the three public `EXPO_PUBLIC_*` values in EAS, Apple Developer account and iPhone registration. No build exists and nothing is installed on a device | engineering + owner |
 | 6 | **R** Acceptance of J01-J20 and of planning, bills and linking on a physical device against the released backend | QA |
 | 7 | **R** Staging environment (gate BR-5 requires acceptance against staging) | owner + engineering |
 | 8 | Server-date labels beyond the rule preview (M18); accessibility pass (M20) | P1 |
-| 9 | Minor defects D-01 to D-06 of local acceptance 002: D-02 to D-06 fixed in VF-MVP-MOBILE-FINAL-002 (tests; D-06 also seen in the simulator); D-01 (first tap under an open keyboard): every form `ScrollView` already sets `keyboardShouldPersistTaps="handled"` and a test now keeps it so, no other code cause was found, **owner device acceptance of D-01 and of the visual fixes is still pending** | P1 |
+| 9 | Minor defects D-01 to D-06 of local acceptance 002: D-02 to D-06 fixed in VF-MVP-MOBILE-FINAL-002 (merged, PR #143; tests; D-06 also seen in the simulator); D-01 (first tap under an open keyboard): every form `ScrollView` already sets `keyboardShouldPersistTaps="handled"` and a test now keeps it so, no other code cause was found, **owner device acceptance of D-01 and of the visual fixes is still pending** (planned as one short check on the installed build, [operations/mobile-standalone-build.md](operations/mobile-standalone-build.md) section 4) | P1 |
 | 10 | Real backup-restore tests skip in the containerized CI job; the release branch adds a PostgreSQL 17 job that runs them (closed when it is green and merged). Hosted Supabase itself is not exercised | P1 |
 
 4.2 Release gates: proposed simplifications (none is in effect)

@@ -55,7 +55,8 @@ const EVIDENCE_ROOT = "docs/mvp/qa-evidence/";
 const SHA40 = /\b[0-9a-f]{40}\b/;
 const FINGERPRINT = /^fp1:[0-9a-f]{16}$/;
 
-// Lowest OS versions that Expo SDK 57 / React Native 0.86.3 allow (QA-0 verification).
+// Lowest OS versions that Expo SDK 58 / React Native 0.88 allow (iOS 16.4, Android API 24; unchanged from SDK 57,
+// re-verified for SDK 58 in VF-MVP-MOBILE-FINAL-003).
 export const FLOORS = { ios: [16, 4], androidApi: 24 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

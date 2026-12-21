@@ -10,6 +10,22 @@ Acceptance rows: [qa-device-acceptance-template.md](qa-device-acceptance-templat
 that is not an installed simulator is `TBD` or `BLOCKED`. Nothing in this file is a test result. The owner has not yet
 approved any physical reference device.
 
+## SDK 58 addendum (VF-MVP-MOBILE-FINAL-003, 2026-12-21)
+
+The app now runs on Expo SDK 58 (`expo` 58.1.0, React Native 0.88.1, `expo-modules-core` 58.2.0). The sections below are the
+QA-0 record for SDK 57 and are kept as history. For SDK 58 the pinned floors are **unchanged**:
+
+| Platform | SDK 58 minimum | Evidence |
+|---|---|---|
+| iOS | **16.4** | Expo SDK 58 documentation row `58.0.0 \| 7+ \| 37 \| 36 \| 16.4+ \| 26.4+` (Android, compileSdk, targetSdk, iOS, Xcode); `Expo.podspec` and `ExpoModulesCore.podspec` in the installed packages declare `:ios => '16.4'` |
+| Android | **API 24 (Android 7.0)** | same documentation row ("7+"); installed `react-native` 0.88.1 `libs.versions.toml` `minSdk = "24"`, `targetSdk = "36"`, `compileSdk = "37"`; `ExpoModulesCorePlugin.gradle` default `minSdkVersion` 24 |
+| Xcode | 26.4+ | same row; the local machine has 26.3, so iOS builds run in EAS cloud, not locally |
+
+The Android floor was read from installed files and not evaluated by a Gradle build; no Android build has been made.
+Findings F-06 (no bundle identifier, Android package or `eas.json`) and F-07 (generic URL scheme) of section 3 are
+**resolved in configuration**: identifier `com.vladbuldenko.valorfinis`, scheme `valorfinis`, `eas.json` profiles. They are
+not resolved as evidence: no standalone build has been installed yet (F-08 stays open until it is).
+
 ## 1. Pinned floors
 
 | Platform | Pinned minimum | Binding source | Status |

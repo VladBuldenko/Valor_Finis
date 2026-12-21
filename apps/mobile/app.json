@@ -1,16 +1,20 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "Valor Finis",
+    "slug": "valor-finis",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "valorfinis",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.vladbuldenko.valorfinis",
+      "buildNumber": "1",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.vladbuldenko.valorfinis",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
