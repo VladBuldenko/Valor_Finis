@@ -322,7 +322,7 @@ npm install
 npx expo start --lan
 ```
 
-It reads the API URL and public Supabase settings from its local environment (for example `EXPO_PUBLIC_API_URL`). Before changing mobile code, read `apps/mobile/AGENTS.md`.
+It reads the API URL and public Supabase settings from its local environment (for example `EXPO_PUBLIC_API_URL`). Before changing mobile code, read `apps/mobile/AGENTS.md`. A standalone build that needs neither Metro nor Expo Go is described in [docs/operations/mobile-standalone-build.md](docs/operations/mobile-standalone-build.md).
 
 Implemented screens: sign-in, dashboard (including an income/expenses/Net card), expenses, income, accounts (with transaction history and adjustments), account transfers (create, manual post, delete), categories, budgets, goals (with funding history), analytics, Financial Overview (month selection and monthly history), and receipt upload/review.
 
