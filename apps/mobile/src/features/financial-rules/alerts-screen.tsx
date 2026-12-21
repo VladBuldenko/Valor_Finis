@@ -15,7 +15,7 @@ import { COPY } from "./financial-rule-copy";
 import { describeRuleError } from "./financial-rule-errors";
 import { applyRuleInvalidation } from "./financial-rule-invalidation";
 import { financialRuleKeys } from "./financial-rule-query-keys";
-import { alertLevelInfo, alertMessage } from "./financial-rule-presentation";
+import { alertHeadingInfo, alertMessage } from "./financial-rule-presentation";
 import { financialRulesService } from "./financial-rule.service";
 import { ALERTS_PAGE_SIZE, nextAlertOffset } from "./inbox-alerts";
 import { styles } from "./rules.styles";
@@ -110,7 +110,7 @@ export function AlertsScreen() {
         {error ? <Text style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text> : null}
 
         {alerts.map((alert) => {
-          const level = alertLevelInfo(alert.level);
+          const level = alertHeadingInfo(alert);
 
           return (
             <Pressable

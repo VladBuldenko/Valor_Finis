@@ -14,7 +14,7 @@ import {
 import { COPY } from "./financial-rule-copy";
 import { describeRuleError } from "./financial-rule-errors";
 import {
-  alertLevelInfo,
+  alertHeadingInfo,
   alertMessage,
   executionStatusInfo,
   reasonText,
@@ -138,8 +138,8 @@ export function InboxScreen() {
           <Text style={styles.secondaryText}>No alerts need your attention.</Text>
         ) : null}
         {alertItems.map((alert) => (
-          <View key={alert.id} style={styles.card} accessible accessibilityLabel={`${alertLevelInfo(alert.level).label}. ${alertMessage(alert)}`}>
-            <Text style={styles.statusText}>{alertLevelInfo(alert.level).label}</Text>
+          <View key={alert.id} style={styles.card} accessible accessibilityLabel={`${alertHeadingInfo(alert).label}. ${alertMessage(alert)}`}>
+            <Text style={styles.statusText}>{alertHeadingInfo(alert).label}</Text>
             <Text style={styles.secondaryText}>{alertMessage(alert)}</Text>
           </View>
         ))}

@@ -2,6 +2,7 @@
 // responses. Covers success/failure, confirmation on/off, existing-email responses
 // without enumeration, rapid repeated submissions and secret-free messages.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
@@ -9,10 +10,12 @@ import {
   AUTH_RATE_LIMIT_MESSAGE,
   RESEND_COOLDOWN_SECONDS,
   createSubmitGuard,
+  isSameAddress,
   registerAccount,
   requestPasswordReset,
   resendConfirmation,
   resendSecondsLeft,
+  resendViewForAddress,
   validateEmail,
   validateNewPassword,
   validateResetForm,
@@ -245,5 +248,45 @@ describe("resend cooldown", () => {
     assert.equal(resendSecondsLeft(1_000, 1_000 + 60_000), 0);
     assert.equal(resendSecondsLeft(1_000, 1_000 + 600_000), 0);
     assert.equal(resendSecondsLeft(5_000, 1_000), RESEND_COOLDOWN_SECONDS, "a clock that went backwards");
+  });
+});
+
+// D-05: the "link sent" notice and the resend cooldown follow the address that was sent to,
+// never a different address typed afterwards.
+describe("reset request: typed address, last request and resend cooldown stay consistent", () => {
+  it("treats spaces and letter case as the same address", () => {
+    assert.equal(isSameAddress("Person@Example.test", " person@example.test "), true);
+    assert.equal(isSameAddress("person@example.test", "other@example.test"), false);
+  });
+
+  it("before any request there is no notice and no cooldown", () => {
+    assert.deepEqual(resendViewForAddress("person@example.test", null, 0), { showNotice: false, secondsLeft: 0 });
+  });
+
+  it("for the address the link was sent to, the notice and the running cooldown apply", () => {
+    assert.deepEqual(resendViewForAddress("person@example.test", "person@example.test", 42), { showNotice: true, secondsLeft: 42 });
+    assert.deepEqual(resendViewForAddress(" PERSON@example.test", "person@example.test", 42), { showNotice: true, secondsLeft: 42 });
+    assert.deepEqual(resendViewForAddress("person@example.test", "person@example.test", 0), { showNotice: true, secondsLeft: 0 });
+  });
+
+  it("for a different address, the old notice is hidden and the old cooldown does not block it", () => {
+    assert.deepEqual(resendViewForAddress("new@example.test", "person@example.test", 42), { showNotice: false, secondsLeft: 0 });
+    assert.deepEqual(resendViewForAddress("", "person@example.test", 42), { showNotice: false, secondsLeft: 0 });
+  });
+
+  it("returns to the old notice and cooldown when the field is edited back", () => {
+    assert.equal(resendViewForAddress("person@example.test", "person@example.test", 17).showNotice, true);
+  });
+});
+
+describe("reset request screen wiring (D-05)", () => {
+  const source = readFileSync("src/features/auth/forgot-password-screen.tsx", "utf8");
+
+  it("derives the notice and the button from the typed address, and guards the return key", () => {
+    assert.match(source, /resendViewForAddress\(email, sentTo, cooldown\.secondsLeft\)/);
+    assert.match(source, /sentTo && view\.showNotice/);
+    assert.match(source, /disabled=\{view\.secondsLeft > 0\}/);
+    assert.match(source, /if \(view\.secondsLeft > 0 \|\| !guard\.tryStart\(\)\)/);
+    assert.doesNotMatch(source, /cooldown\.secondsLeft > 0/);
   });
 });

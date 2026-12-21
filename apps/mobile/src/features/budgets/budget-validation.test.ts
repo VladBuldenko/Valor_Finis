@@ -35,10 +35,29 @@ describe("validateBudgetForm", () => {
     }
   });
 
-  it("rejects an empty, zero, negative or non-numeric limit", () => {
-    for (const limitAmount of ["", " ", "0", "0.00", "-1", "-0.01", "abc", "1.2.3", "Infinity", "NaN"]) {
+  it("asks for a limit when none was entered", () => {
+    for (const limitAmount of ["", " ", "\t"]) {
+      assert.equal(errorOf({ limitAmount }), "Limit amount is required.", JSON.stringify(limitAmount));
+    }
+  });
+
+  // D-02: a malformed amount is a format problem, not a "must be greater than zero" problem.
+  it("says the limit is not a number when the text is not a number", () => {
+    for (const limitAmount of ["abc", "1.2.3", "Infinity", "-Infinity", "NaN", "12 EUR", "4,0,0", "--5"]) {
+      assert.equal(errorOf({ limitAmount }), "Limit amount must be a number, for example 400.00.", JSON.stringify(limitAmount));
+    }
+  });
+
+  it("says the limit must be greater than zero only for a real number that is zero or negative", () => {
+    for (const limitAmount of ["0", "0.00", "0,0", "-1", "-0.01", " -400 "]) {
       assert.equal(errorOf({ limitAmount }), "Limit amount must be greater than zero.", JSON.stringify(limitAmount));
     }
+  });
+
+  it("keeps the three limit messages distinct", () => {
+    const messages = new Set([errorOf({ limitAmount: "" }), errorOf({ limitAmount: "abc" }), errorOf({ limitAmount: "0" })]);
+
+    assert.equal(messages.size, 3);
   });
 
   it("requires the YYYY-MM-DD shape for both dates (calendar validity is the backend's call)", () => {

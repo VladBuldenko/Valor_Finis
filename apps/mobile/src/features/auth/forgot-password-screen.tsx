@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AuthButton, AuthField, AuthMessage, AuthScreen, authStyles } from "./auth-screen";
-import { createSubmitGuard, validateEmail } from "./auth-registration";
+import { createSubmitGuard, resendViewForAddress, validateEmail } from "./auth-registration";
 import { sendPasswordResetEmail } from "./auth.service";
 import { useIsMounted } from "./use-is-mounted";
 import { useResendCooldown } from "./use-resend-cooldown";
@@ -19,9 +19,13 @@ export function ForgotPasswordScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The notice and the cooldown describe the address the link went to, not whatever is typed now.
+  const view = resendViewForAddress(email, sentTo, cooldown.secondsLeft);
 
   async function submit() {
-    if (!guard.tryStart()) {
+    // The keyboard's return key reaches here too, so the cooldown is enforced here and not only
+    // by the disabled button.
+    if (view.secondsLeft > 0 || !guard.tryStart()) {
       return;
     }
 
@@ -75,16 +79,16 @@ export function ForgotPasswordScreen() {
         editable={!busy}
         onSubmitEditing={submit}
       />
-      {sentTo ? (
+      {sentTo && view.showNotice ? (
         <AuthMessage tone="info">
           {`If an account can use ${sentTo}, we sent a link to reset the password. Open it on this device. It can take a few minutes.`}
         </AuthMessage>
       ) : null}
       {failure ? <AuthMessage tone="error">{failure}</AuthMessage> : null}
       <AuthButton
-        label={sentTo ? (cooldown.secondsLeft > 0 ? `Send again in ${cooldown.secondsLeft}s` : "Send the link again") : "Send reset link"}
+        label={view.showNotice ? (view.secondsLeft > 0 ? `Send again in ${view.secondsLeft}s` : "Send the link again") : "Send reset link"}
         busy={busy}
-        disabled={cooldown.secondsLeft > 0}
+        disabled={view.secondsLeft > 0}
         onPress={submit}
       />
       <View style={authStyles.linkRow}>
