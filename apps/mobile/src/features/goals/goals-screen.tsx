@@ -23,6 +23,7 @@ import { refetcherOf, useScreenRefresh } from "../../lib/screen-refresh";
 import { useAuth } from "../auth/auth-context";
 import { getGoalErrorMessage } from "./goal-error-message";
 import { isZeroMoney } from "./goal-partitions";
+import { goalPriorityLabel } from "./goal-summary-view";
 import { getUpcomingObligations } from "../future-obligations/future-obligation.service";
 import { UpcomingBillsCard } from "../future-obligations/upcoming-bills-card";
 import { GoalSavingsOverviewSection } from "./goal-savings-overview-section";
@@ -273,6 +274,7 @@ export function GoalsScreen() {
 
                   <Text style={styles.secondaryText}>
                     {formatStatus(goal.status)}
+                    {goalPriorityLabel(goal) ? ` · ${goalPriorityLabel(goal)}` : ""}
                   </Text>
 
                   <Text style={styles.amount}>

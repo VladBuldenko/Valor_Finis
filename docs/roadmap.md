@@ -186,7 +186,7 @@ acceptance criteria still have to be added. The agreed development sequence is:
 | 1. VF-MVP-FINAL-001 | migration release closure: items 1 to 3 below and the CI item 10; items 1 to 3 closed (owner-reported, section 1) |
 | 2. VF-MVP-STAGING-001 | proposed mapping: item 7 |
 | 3. VF-MVP-MOBILE-FINAL (current) | proposed mapping: items 5, 6, 8 and 9; Expo SDK 58 upgrade done (VF-MVP-MOBILE-FINAL-001, PR #142), defects D-02 to D-06 fixed (VF-MVP-MOBILE-FINAL-002, PR #143), standalone-build configuration prepared (VF-MVP-MOBILE-FINAL-003); the installable build itself is **not made** |
-| 4. VF-GOALS-FINAL | scope is not written down in this repository; it must be agreed before the stage starts |
+| 4. VF-GOALS-FINAL | audited and closed (PR open, not merged): the Goals backend and screens were already complete; five mobile gaps fixed, see [mvp/goals-final-acceptance.md](mvp/goals-final-acceptance.md). **Owner acceptance through Expo Go is pending** |
 | 5. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
 | 6. VF-MVP-RELEASE-001 | proposed mapping: item 4, release gates, acceptance of the final build |
 

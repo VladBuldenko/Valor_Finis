@@ -28,6 +28,7 @@ export type RuleInvalidationEvent =
   | { type: "alert_acknowledged" }
   | { type: "evaluated"; result: RuleEvaluationResult }
   | { type: "goal_or_account_changed" }
+  | { type: "goal_priorities_changed" }
   | { type: "income_recorded" };
 
 // True when the evaluation may have changed anything the screens show.
@@ -127,6 +128,11 @@ export function planRuleInvalidation(userId: string, event: RuleInvalidationEven
     case "goal_or_account_changed":
       // Previews and proposals embed Goal and Account figures that just moved.
       return [previews, proposals];
+
+    case "goal_priorities_changed":
+      // Goal priority_rank decides the order in which rules fill Goals, so the rule
+      // list and any preview built on the old order are stale (contract section 21).
+      return [rules, previews];
 
     case "income_recorded":
       // The sample a preview assumed is now (partly) real; the actual drain

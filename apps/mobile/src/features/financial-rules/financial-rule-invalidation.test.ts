@@ -121,6 +121,10 @@ describe("exact invalidation sets", () => {
     assert.deepEqual(plan({ type: "income_recorded" }), [PREVIEWS]);
   });
 
+  it("a Goal priority reorder drops the rule list and previews, never proposals or Goals", () => {
+    assert.deepEqual(plan({ type: "goal_priorities_changed" }), [RULES, PREVIEWS]);
+  });
+
   it("no event ever invalidates unrelated families", () => {
     const events: RuleInvalidationEvent[] = [
       { type: "rule_created" },
@@ -131,6 +135,7 @@ describe("exact invalidation sets", () => {
       { type: "alert_acknowledged" },
       { type: "evaluated", result: { ...idle, processed: 1, outcomes: { executed: 1 }, alerts_created: 1 } },
       { type: "goal_or_account_changed" },
+      { type: "goal_priorities_changed" },
       { type: "income_recorded" },
     ];
     const allowed = new Set(["financial-rules", "rule-proposals", "rule-alerts", "rule-executions", "rule-previews", "goals", "accounts", "analytics"]);

@@ -4,6 +4,9 @@ export type GoalFormValues = {
   name: string;
   targetAmount: string;
   targetDate: string;
+  // Optional so callers that never choose a currency keep working; when present it must be
+  // a three-letter code, like an Account's (the backend normalizes it to upper case).
+  currency?: string;
 };
 
 /**
@@ -33,6 +36,10 @@ export function validateGoalForm(values: GoalFormValues): string | null {
 
   if (targetAmountError) {
     return targetAmountError;
+  }
+
+  if (values.currency !== undefined && !/^[A-Za-z]{3}$/.test(values.currency.trim())) {
+    return "Currency must be exactly 3 letters.";
   }
 
   const trimmedTargetDate = values.targetDate.trim();

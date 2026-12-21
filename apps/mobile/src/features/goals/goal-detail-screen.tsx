@@ -22,6 +22,7 @@ import {
 
 import { getApiErrorMessage, readApiFailure } from "../../api/api-error-message";
 import { getAccounts } from "../accounts/account.service";
+import { getGoalProgress } from "../analytics/analytics.service";
 import { LoadError, LoadingState, QueryBoundary } from "../../components/query-states";
 import { refetcherOf, useScreenRefresh } from "../../lib/screen-refresh";
 import { useAuth } from "../auth/auth-context";
@@ -31,6 +32,8 @@ import {
 } from "./goal-amount-validation";
 import { invalidateGoalTransactionQueries } from "./goal-cache";
 import { GoalPlanSection, useGoalPlan } from "./goal-plan-section";
+import { GoalRulesSection } from "./goal-rules-section";
+import { goalPriorityLabel } from "./goal-summary-view";
 import {
   GoalPartitionPicker,
   type GoalPartitionPickerOption,
@@ -162,9 +165,18 @@ export function GoalDetailScreen() {
   const isAccountsLoading = accountsQuery.data === undefined && !accountsQuery.isError;
   // Read-only Goal plan (VF-GOALS-PLANNING-001): re-read from the backend with
   // the rest of the Goal, and never part of any financial write.
+  // Remaining and progress come from the backend's Goal Progress analytics, the
+  // same cache family the list reads and every Goal transaction invalidates.
+  const goalProgressQuery = useQuery({
+    queryKey: ["analytics", "goal-progress", session?.user.id],
+    queryFn: getGoalProgress,
+    enabled: Boolean(session),
+  });
+  const goalProgress = goalProgressQuery.data?.find((item) => item.goal_id === id);
   const goalPlan = useGoalPlan(id);
   const refresh = useScreenRefresh(() => [
     refetcherOf(goalQuery),
+    refetcherOf(goalProgressQuery),
     refetcherOf(transactionsQuery),
     refetcherOf(accountsQuery),
     refetcherOf(goalPlan.planQuery),
@@ -467,7 +479,10 @@ export function GoalDetailScreen() {
         >
           <Text style={styles.title}>{goal.name}</Text>
 
-          <Text style={styles.secondaryText}>{STATUS_LABELS[goal.status]}</Text>
+          <Text style={styles.secondaryText}>
+            {STATUS_LABELS[goal.status]}
+            {goalPriorityLabel(goal) ? ` · ${goalPriorityLabel(goal)}` : ""}
+          </Text>
 
           <Text style={styles.amount}>
             {goal.current_amount} {goal.currency}
@@ -492,6 +507,18 @@ export function GoalDetailScreen() {
             Target: {goal.target_amount} {goal.currency}
           </Text>
 
+          {goalProgress ? (
+            <>
+              <Text style={styles.secondaryText}>
+                Remaining: {goalProgress.remaining_amount} {goal.currency}
+              </Text>
+
+              <Text style={styles.secondaryText}>
+                Progress: {goalProgress.progress_percent}%
+              </Text>
+            </>
+          ) : null}
+
           <Text style={styles.secondaryText}>
             {goal.target_date
               ? `Target date: ${goal.target_date}`
@@ -499,6 +526,8 @@ export function GoalDetailScreen() {
           </Text>
 
           <GoalPlanSection model={goalPlan} />
+
+          <GoalRulesSection goalId={goal.id} />
 
           {goal.status === "archived" ? (
             <>
@@ -686,7 +715,9 @@ export function GoalDetailScreen() {
             ) : (
               <Text style={styles.buttonText}>
                 {selectedTransactionType === "withdrawal"
-                  ? "Withdraw"
+                  ? selectedWithdrawalPartition?.accountId
+                    ? "Release reservation"
+                    : "Withdraw"
                   : isReserving
                     ? "Reserve from account"
                     : "Add contribution"}
