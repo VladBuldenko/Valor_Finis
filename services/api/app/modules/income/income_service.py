@@ -824,10 +824,15 @@ def update_income(
         account_id=final_account_id,
     )
 
-    db_session.commit()
+    # Built before the commit, under the Income row lock: a refresh after the commit
+    # would run in a new transaction and fail (InvalidRequestError, HTTP 500) if a
+    # concurrent DELETE committed in between. See expenses_service.update_expense.
     db_session.refresh(income_model)
+    response = _build_income_response(income_model, account_id=final_account_id)
 
-    return _build_income_response(income_model, account_id=final_account_id)
+    db_session.commit()
+
+    return response
 
 
 # Deletes an existing income record owned by the authenticated user,

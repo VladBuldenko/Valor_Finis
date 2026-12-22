@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.expenses.expenses_models import ExpenseModel
+from app.modules.future_obligations.future_obligation_models import FutureObligationModel
 from app.modules.future_obligations.future_obligation_errors import (
     FutureObligationLinkUniqueViolationError,
 )
@@ -123,6 +124,33 @@ def list_in_window_with_expenses(
         )
         .all()
     )
+
+
+# Returns the user's linked Expenses DATED in [start, end] (the Expense's own
+# expense_date, not the occurrence's due date), each with the status of the
+# obligation it is linked to, in one query. Integrated planning (VF-GOALS-PLANNING-002C3)
+# uses it to find the payments that already sit inside recorded expenses. An
+# Expense has at most one link, so each appears at most once.
+def list_linked_expenses_in_date_range(
+    db_session: Session,
+    user_id: UUID,
+    start: date,
+    end: date,
+) -> list[tuple[ExpenseModel, str]]:
+    rows = (
+        db_session.query(ExpenseModel, FutureObligationModel.status)
+        .join(Link, Link.expense_id == ExpenseModel.id)
+        .join(FutureObligationModel, FutureObligationModel.id == Link.obligation_id)
+        .filter(
+            Link.user_id == user_id,
+            ExpenseModel.user_id == user_id,
+            ExpenseModel.expense_date >= start,
+            ExpenseModel.expense_date <= end,
+        )
+        .all()
+    )
+
+    return [(expense, status) for expense, status in rows]
 
 
 # The Expenses that can be linked to an occurrence of `amount` in `currency`: same

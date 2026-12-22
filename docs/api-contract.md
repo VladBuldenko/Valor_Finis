@@ -1598,6 +1598,122 @@ planned), "other_currency_goals_excluded", "goals_without_target_date",
 "goals_with_passed_target_date"
 
 
+Integrated financial planning (VF-GOALS-PLANNING-002C3)
+
+GET /api/v1/goals/integrated-planning
+
+Read-only and advisory: ONE month-by-month plan for 12 calendar months starting
+with the current one, joining the recorded history of the last three COMPLETED
+months, the user's future obligations and the Goal savings overview. It performs
+NO write (the base currency is read without the first-use settings bootstrap),
+takes no lock and creates no Expense, payment, transfer, reservation or link.
+Authenticated and scoped to the caller's own data. No body or parameters. 200
+on success; a user with no data gets status "insufficient_data". Nothing is
+calculated a second time: the history is the Goal history summary (002A), the
+Goal installments are the Goal savings overview (002B), the occurrences are the
+Upcoming Bills projection (002C1). GET /goals/savings-overview and
+GET /future-obligations/upcoming are unchanged.
+
+The double-count rule (the only new rule):
+
+- A recorded Expense may already hold the payment of an obligation, so the
+  future obligations are NOT simply subtracted from historical net flow.
+- Only an EXPLICIT link (Expense to obligation occurrence, 002C2) identifies such
+  an Expense. A matching name, date or amount is never evidence of a link, and a
+  link is the user's statement, not a verified bank payment.
+- An Expense is "identified" when it has a link, is in the base currency, has a
+  resolved base amount and its OWN expense_date is in an analysed month (the
+  due date of the occurrence is irrelevant: a payment made early or late is
+  counted where it was recorded). Each Expense has at most one link, so it is
+  removed at most once. Other users' records are never read.
+- For each analysed month: adjusted_expense_total = recorded_expense_total -
+  identified_linked_expense_total; adjusted_net_flow = income_total -
+  adjusted_expense_total. The recorded figures are returned beside the adjusted
+  ones, and no Expense is changed or deleted.
+- Averages are the exact Decimal sum over the included months / months_used,
+  rounded half-even to the cent ONCE (no intermediate rounding), so an adjusted
+  average can differ by one cent from recorded average + linked average.
+- Each forecast month: projected_remainder = average_adjusted_net_flow -
+  remaining_obligations_total - goal_contributions_total. Positive is an expected
+  remainder, negative an expected deficit. It is null (never zero) when the history
+  is not usable (status "insufficient_data").
+- remaining_obligations_total = scheduled_obligations_total (base-currency
+  occurrences of ACTIVE obligations; in the current month only those on or after
+  as_of) - linked_obligations_total (occurrences that already have a linked
+  Expense, for example paid early: they are listed but not forecast again).
+- An unlinked payment stays inside the ordinary expenses. When an active
+  base-currency obligation had a scheduled occurrence in an included month with
+  no link, the limitation "unlinked_historical_obligations" is returned, because
+  the forecast may then count that payment twice.
+- Archived obligations are never forecast. Their linked payments still leave the
+  ordinary base (the user said that Expense paid that obligation, and it is no
+  longer expected) and are counted in linked_archived_obligation_count. A one-time
+  obligation occurs once in the window; its linked payment leaves the base and
+  does not recur.
+- Nothing is converted. A linked Expense in another currency stays in the
+  ordinary base, an obligation or Goal in another currency is left out of the
+  totals and listed, and the *_complete flag is false.
+- Budget limits are not spending, future Smart Rule executions are not counted,
+  and existing reservations are neither subtracted nor added: a Goal's remaining
+  amount already contains them. The current month is still in progress, so its
+  remainder is not an exact forecast of the money left at its end.
+
+Response:
+
+Field
+
+Notes
+
+as_of, base_currency, horizon_months, status
+
+as_of is the server date; every figure is in base_currency; horizon_months is 12;
+status is "comparable" or "insufficient_data"
+
+limitations
+
+in this order, as they apply: "unresolved_currency_data",
+"fewer_than_two_active_months", "months_without_activity_excluded",
+"unlinked_historical_obligations", "linked_to_archived_obligations",
+"linked_other_currency_not_adjusted", "other_currency_obligations_excluded",
+"other_currency_goals_excluded", "goals_without_target_date",
+"goals_with_passed_target_date"; always, last: "current_month_incomplete",
+"budgets_not_modelled", "smart_rules_not_modelled"
+
+history
+
+analysis_period_start, analysis_period_end, months (three completed months,
+oldest first: period_start, period_end, income_total, recorded_expense_total,
+identified_linked_expense_total, adjusted_expense_total, recorded_net_flow,
+adjusted_net_flow, income_count, expense_count, linked_expense_count,
+unresolved_income_count, unresolved_expense_count, has_activity,
+included_in_average), months_used, average_monthly_income,
+average_recorded_expenses, average_identified_linked_expenses,
+average_adjusted_expenses, average_recorded_net_flow, average_adjusted_net_flow
+(all null unless usable), identified_linked_expense_count,
+unlinked_historical_occurrence_count, linked_other_currency_count,
+linked_archived_obligation_count
+
+months
+
+exactly 12, current month first: period_start, period_end,
+is_current_incomplete_month, scheduled_obligations_total,
+linked_obligations_total, remaining_obligations_total,
+goal_contributions_total, planned_goal_count, projected_remainder,
+remainder_direction ("surplus", "equal" or "shortfall"; null with the
+remainder), occurrences (obligation_id, name, schedule, due_date, amount,
+currency, linked_expense_id, linked_expense_date, counted_in_forecast)
+
+planned_goals, goal_exclusions, is_goal_total_complete
+
+as in the Goal savings overview (priority order; counts per exclusion reason)
+
+active_obligation_count, excluded_obligation_currencies, is_obligation_total_complete
+
+active obligations that can fall due in the analysed months or the window;
+other currencies with an occurrence in the window (sorted); false when
+occurrences in another currency were left out
+
+
 9. Receipts
 
 Base path:

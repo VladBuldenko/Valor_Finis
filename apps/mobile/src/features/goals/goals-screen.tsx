@@ -192,6 +192,16 @@ export function GoalsScreen() {
           </Pressable>
         </Link>
 
+        <Link href="/goals/planning" asChild>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open the financial plan: income, bills and savings together"
+            style={styles.editButton}
+          >
+            <Text style={styles.editButtonText}>Financial planning</Text>
+          </Pressable>
+        </Link>
+
         <Link href="/goals/priorities" asChild>
           <Pressable
             accessibilityRole="button"
