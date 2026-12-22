@@ -29,10 +29,11 @@ export function GoalCreateScreen() {
   const [targetAmount, setTargetAmount] = useState("");
   const [targetDate, setTargetDate] = useState("");
 
-  // The product is currently EUR-first with no multi-currency UX anywhere
-  // else in the app (see Create Budget, which never sends a currency
-  // either). Currency is intentionally not user-editable here; the backend
-  // already defaults it to "EUR" when omitted from the request.
+  // Currency defaults to EUR and is chosen once here: a Goal's currency can never be
+  // changed afterwards (Edit Goal shows it read-only), and a reservation needs an Account
+  // in the same currency.
+  const [currency, setCurrency] = useState("EUR");
+
   const createGoalMutation = useMutation({
     mutationFn: createGoal,
 
@@ -70,6 +71,7 @@ export function GoalCreateScreen() {
       name,
       targetAmount,
       targetDate,
+      currency,
     });
 
     if (validationError) {
@@ -84,6 +86,7 @@ export function GoalCreateScreen() {
     createGoalMutation.mutate({
       name: normalizedName,
       target_amount: normalizedTargetAmount,
+      currency: currency.trim().toUpperCase(),
       target_date: trimmedTargetDate || null,
     });
   }
@@ -141,11 +144,21 @@ export function GoalCreateScreen() {
           </View>
 
           <View style={styles.formGroup}>
-            <Text style={styles.label}>Currency</Text>
+            <Text style={styles.label}>Currency *</Text>
 
-            <View style={styles.readOnlyField}>
-              <Text style={styles.readOnlyFieldText}>EUR</Text>
-            </View>
+            <TextInput
+              style={styles.input}
+              placeholder="EUR"
+              value={currency}
+              onChangeText={setCurrency}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={3}
+            />
+
+            <Text style={styles.helperText}>
+              Three-letter code. It cannot be changed later, and money can only be reserved from an account in the same currency.
+            </Text>
           </View>
 
           <Pressable
