@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.db.database_session import get_db_session
 from app.modules.auth.auth_dependencies import get_current_user
 from app.modules.auth.auth_schemas import CurrentUser
-from app.modules.goals import goal_service
+from app.modules.goals import goal_integrated_planning_service, goal_service
+from app.modules.goals.goal_integrated_planning_schemas import IntegratedPlanningResponse
 from app.modules.goals.goal_history_schemas import GoalHistoryComparisonResponse
 from app.modules.goals.goal_plan_schemas import GoalPlanRequest, GoalPlanResponse
 from app.modules.goals.goal_savings_overview_schemas import GoalSavingsOverviewResponse
@@ -78,6 +79,31 @@ def get_goal_savings_overview(
     db_session: Session = Depends(get_db_session),
 ) -> GoalSavingsOverviewResponse:
     return goal_service.get_goal_savings_overview(
+        db_session=db_session,
+        user_id=current_user.id,
+    )
+
+
+# Returns the integrated financial plan (VF-GOALS-PLANNING-002C3).
+# Read-only and advisory: recorded history, future obligations and Goal
+# installments in one month-by-month plan, without counting a linked payment
+# twice. Declared before every dynamic "/{goal_id}" route so the static path can
+# never be captured as a Goal id.
+# Parameters:
+# - current_user: authenticated user resolved from request authentication data.
+# - db_session: active SQLAlchemy session injected by FastAPI.
+# Returns:
+# - IntegratedPlanningResponse for the authenticated user's data only.
+@router.get(
+    "/integrated-planning",
+    response_model=IntegratedPlanningResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_integrated_planning(
+    current_user: CurrentUser = Depends(get_current_user),
+    db_session: Session = Depends(get_db_session),
+) -> IntegratedPlanningResponse:
+    return goal_integrated_planning_service.get_integrated_planning(
         db_session=db_session,
         user_id=current_user.id,
     )

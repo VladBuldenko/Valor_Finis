@@ -187,7 +187,7 @@ acceptance criteria still have to be added. The agreed development sequence is:
 | 2. VF-MVP-STAGING-001 | proposed mapping: item 7 |
 | 3. VF-MVP-MOBILE-FINAL (current) | proposed mapping: items 5, 6, 8 and 9; Expo SDK 58 upgrade done (VF-MVP-MOBILE-FINAL-001, PR #142), defects D-02 to D-06 fixed (VF-MVP-MOBILE-FINAL-002, PR #143), standalone-build configuration prepared (VF-MVP-MOBILE-FINAL-003); the installable build itself is **not made** |
 | 4. VF-GOALS-FINAL | audited and closed (PR open, not merged): the Goals backend and screens were already complete; five mobile gaps fixed, see [mvp/goals-final-acceptance.md](mvp/goals-final-acceptance.md). **Owner acceptance through Expo Go is pending** |
-| 5. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8) |
+| 5. VF-GOALS-PLANNING-FINAL | integrated financial planning, including VF-GOALS-PLANNING-002C3 (section 8): implemented and tested locally (PR open, not merged), see [mvp/goals-planning-002c3-acceptance.md](mvp/goals-planning-002c3-acceptance.md). **Owner acceptance through Expo Go is pending** |
 | 6. VF-MVP-RELEASE-001 | proposed mapping: item 4, release gates, acceptance of the final build |
 
 The stage names and their order are the owner's. The item mapping is engineering's proposal, not an approved scope.
@@ -264,7 +264,7 @@ Push notifications and scheduled (calendar-based) rules are not part of the firs
 
 The sequence of section 4. Within VF-GOALS-PLANNING-FINAL, inside the MVP:
 
-- **VF-GOALS-PLANNING-002C3** — one read-only planning view that brings together Goal plans, the history comparison and
+- **VF-GOALS-PLANNING-002C3** (implemented, PR open) — one read-only planning view that brings together Goal plans, the history comparison and
   future obligations. Today the combined overview reports `future_obligations_not_modelled`, the bills projection is shown
   next to it and is deliberately not subtracted from historical net flow. 002C3 adds that step without counting a bill
   twice: historical Expenses already contain past bill payments, so only payments linked to an obligation can be removed

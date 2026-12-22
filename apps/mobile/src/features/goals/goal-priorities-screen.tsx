@@ -22,6 +22,7 @@ import {
   resolveDraft,
 } from "./goal-priorities";
 import { applyRuleInvalidation } from "../financial-rules/financial-rule-invalidation";
+import { invalidateGoalHistoryQueries } from "./goal-cache";
 import { saveGoalPriorities } from "./goal-priorities-save";
 import { getGoals, updateGoalPriorities } from "./goal.service";
 import { styles } from "./goals.styles";
@@ -85,6 +86,9 @@ export function GoalPrioritiesScreen() {
         // The cache now holds the authoritative order, so the baseline moved
         // and the draft is reset to it: Save is disabled again.
         setLocalDraft(null);
+
+        // The savings overview and the integrated plan list Goals in priority order.
+        void invalidateGoalHistoryQueries(queryClient, userId);
 
         // A new order changes how rules fill Goals: refresh the rule list and previews.
         if (userId) {

@@ -53,7 +53,8 @@ export function invalidateGoalTransactionQueries(
  * financial history and the combined savings overview. Called by the Income and
  * Expense caches, because a change to either changes the recorded history.
  *
- * Prefix matches on these two keys only: the Goal lists, plans and transaction
+ * Prefix matches on these three keys only (VF-GOALS-PLANNING-002C3 added the integrated plan, which
+ * averages the same Income and Expenses): the Goal lists, plans and transaction
  * histories do not depend on Income or Expenses and are not re-read.
  *
  * Parameters:
@@ -70,6 +71,9 @@ export function invalidateGoalHistoryQueries(
     }),
     queryClient.invalidateQueries({
       queryKey: ["goals", userId, "savings-overview"],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: ["goals", userId, "integrated-planning"],
     }),
   ]);
 }
