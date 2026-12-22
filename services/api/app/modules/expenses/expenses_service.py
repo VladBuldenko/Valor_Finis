@@ -815,10 +815,20 @@ def update_expense(
             commit=False,
         )
 
-    db_session.commit()
+    # The response is built BEFORE the commit, while this transaction still holds
+    # the Expense row lock. Refreshing after the commit would start a new
+    # transaction without that lock, and a concurrent DELETE that committed in the
+    # gap would make the refresh raise InvalidRequestError (an HTTP 500) for an
+    # update that had in fact been committed. The refresh here loads the
+    # server-side values (updated_at) inside the same transaction; nothing reads
+    # the ORM instance after the commit, and a failed commit raises instead of
+    # returning this response.
     db_session.refresh(expense_model)
+    response = _build_expense_response(expense_model, account_id=final_account_id)
 
-    return _build_expense_response(expense_model, account_id=final_account_id)
+    db_session.commit()
+
+    return response
 
 
 # Deletes an existing expense owned by the authenticated user, leaving
