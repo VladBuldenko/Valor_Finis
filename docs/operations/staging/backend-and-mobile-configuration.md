@@ -19,7 +19,11 @@ values it is given, never by a name. That is why the guard checks the database a
 | `RECEIPT_STORAGE_BUCKET` | a bucket in the staging project | Never a bucket of the production project |
 | `RECEIPT_OCR_DRIVER` | `tesseract` or `unconfigured` | |
 | `RULE_EVENT_BACKGROUND_DISPATCH` | `true` (default) | The three exactly-once triggers of BR-12 need it on for the post-Income drain |
+| `STAGING_PROJECT_REF` | the staging project reference | Set on the staging API only. The API then refuses to start unless `AUTH_MODE=supabase`, `SUPABASE_URL` is that project and the database is its own `*_staging` database |
 | `PORT` | as the host requires | |
+
+Migrations and bootstrap run as the `postgres` role; the deployed API uses a separate role with data privileges only
+([setup-guide.md](setup-guide.md), sections 2 and 3). Use the session pooler (port 5432), never the transaction pooler.
 
 Local container option: build `services/api/Dockerfile` and pass the variables from an env file kept **outside** the repository.
 `docker-compose.yml` describes the local development stack and must not be pointed at staging credentials.
