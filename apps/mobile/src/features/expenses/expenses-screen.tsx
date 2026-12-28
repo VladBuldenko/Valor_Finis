@@ -24,6 +24,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { describeCreateFailure } from "../../api/create-failure";
 import { AccountPicker } from "../accounts/account-picker";
 import { getAccounts } from "../accounts/account.service";
+import { uiIds } from "../../ui/test-ids";
 import { PagedListFooter } from "../../components/paged-list-footer";
 import { LoadError, LoadingState, QueryBoundary } from "../../components/query-states";
 import {
@@ -249,6 +250,7 @@ export function ExpensesScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
+          testID={uiIds.expense.screen}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
@@ -266,6 +268,7 @@ export function ExpensesScreen() {
               style={styles.input}
               placeholder="e.g. Coffee"
               value={title}
+              testID={uiIds.expense.title}
               onChangeText={setTitle}
             />
           </View>
@@ -277,6 +280,7 @@ export function ExpensesScreen() {
               style={styles.input}
               placeholder="0.00"
               value={amount}
+              testID={uiIds.expense.amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"
             />
@@ -289,6 +293,7 @@ export function ExpensesScreen() {
               style={styles.input}
               placeholder="EUR"
               value={currency}
+              testID={uiIds.expense.currency}
               onChangeText={setCurrency}
               autoCapitalize="characters"
               maxLength={3}
@@ -310,6 +315,7 @@ export function ExpensesScreen() {
             ) : (
               <Pressable
                 style={styles.selectControl}
+                testID={uiIds.expense.category}
                 onPress={() => setIsCategoryPickerVisible(true)}
               >
                 <Text style={styles.selectControlText}>
@@ -328,6 +334,7 @@ export function ExpensesScreen() {
               style={styles.input}
               placeholder="YYYY-MM-DD"
               value={expenseDate}
+              testID={uiIds.expense.expenseDate}
               onChangeText={setExpenseDate}
             />
           </View>
@@ -339,6 +346,7 @@ export function ExpensesScreen() {
               style={[styles.input, styles.inputOptional]}
               placeholder="Optional note"
               value={description}
+              testID={uiIds.expense.description}
               onChangeText={setDescription}
               maxLength={500}
             />
@@ -367,6 +375,7 @@ export function ExpensesScreen() {
               </>
             ) : (
               <AccountPicker
+                testIDPrefix={uiIds.expense.account}
                 accounts={accounts}
                 selectedAccountId={selectedAccountId}
                 onChange={setSelectedAccountId}
@@ -381,6 +390,7 @@ export function ExpensesScreen() {
 
           <Pressable
             disabled={createExpenseMutation.isPending}
+            testID={uiIds.expense.submit}
             onPress={handleCreateExpense}
             style={[styles.button, styles.formGroup]}
           >
@@ -469,6 +479,7 @@ export function ExpensesScreen() {
             <ScrollView style={styles.modalOptionList}>
               <Pressable
                 style={styles.modalOption}
+                testID={uiIds.expense.categoryClear}
                 onPress={() => {
                   setSelectedCategoryId(null);
                   setIsCategoryPickerVisible(false);
@@ -513,6 +524,7 @@ export function ExpensesScreen() {
 
             <Pressable
               style={styles.modalCloseButton}
+              testID={uiIds.expense.categoryClose}
               onPress={() => setIsCategoryPickerVisible(false)}
             >
               <Text style={styles.buttonText}>Close</Text>

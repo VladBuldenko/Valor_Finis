@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 
+import { uiIds } from "../../ui/test-ids";
 import { InlineError, QueryBoundary } from "../../components/query-states";
 import { refetcherOf, useScreenRefresh } from "../../lib/screen-refresh";
 import {
@@ -208,6 +209,7 @@ export function DashboardScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
+        testID={uiIds.home.screen}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
       >
@@ -308,7 +310,7 @@ export function DashboardScreen() {
           </QueryBoundary>
 
           <Link href="/overview" asChild>
-            <Pressable accessibilityRole="button" style={styles.button}>
+            <Pressable testID={uiIds.home.overview} accessibilityRole="button" style={styles.button}>
               <Text style={styles.buttonText}>Financial Overview</Text>
             </Pressable>
           </Link>
@@ -521,7 +523,7 @@ export function DashboardScreen() {
             aggregated on this screen; see accounts-screen.tsx for the
             actual Account list. */}
         <Link href="/accounts" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.accounts} style={styles.button}>
             <Text style={styles.buttonText}>Accounts</Text>
           </Pressable>
         </Link>
@@ -529,7 +531,7 @@ export function DashboardScreen() {
         {/* Navigation only (VF-017G) -- Income is never fetched or
             totaled on this screen; see income-screen.tsx. */}
         <Link href="/income" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.income} style={styles.button}>
             <Text style={styles.buttonText}>Income</Text>
           </Pressable>
         </Link>
@@ -537,43 +539,43 @@ export function DashboardScreen() {
         {/* Navigation only (VF-018E) -- Transfers are never fetched or
             aggregated on this screen; see transfers-screen.tsx. */}
         <Link href="/transfers" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.transfers} style={styles.button}>
             <Text style={styles.buttonText}>Transfers</Text>
           </Pressable>
         </Link>
 
         <Link href="/expenses" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.expenses} style={styles.button}>
             <Text style={styles.buttonText}>Expenses</Text>
           </Pressable>
         </Link>
 
         <Link href="/analytics" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.analytics} style={styles.button}>
             <Text style={styles.buttonText}>Analytics</Text>
           </Pressable>
         </Link>
 
         <Link href="/budgets" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.budgets} style={styles.button}>
             <Text style={styles.buttonText}>Budgets</Text>
           </Pressable>
         </Link>
 
         <Link href="/categories" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.categories} style={styles.button}>
             <Text style={styles.buttonText}>Categories</Text>
           </Pressable>
         </Link>
 
         <Link href="/goals" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.goals} style={styles.button}>
             <Text style={styles.buttonText}>Goals</Text>
           </Pressable>
         </Link>
 
         <Link href="/inbox" asChild>
-          <Pressable
+          <Pressable testID={uiIds.home.inbox}
             style={styles.button}
             accessibilityRole="button"
             accessibilityLabel={inboxPresentation.accessibilityLabel}
@@ -584,19 +586,20 @@ export function DashboardScreen() {
         </Link>
 
         <Link href="/rules" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.rules} style={styles.button}>
             <Text style={styles.buttonText}>Rules</Text>
           </Pressable>
         </Link>
 
         <Link href="/receipts/upload" asChild>
-          <Pressable style={styles.button}>
+          <Pressable testID={uiIds.home.scanReceipt} style={styles.button}>
             <Text style={styles.buttonText}>Scan receipt</Text>
           </Pressable>
         </Link>
 
         <Pressable
           disabled={isSigningOut}
+          testID={uiIds.home.signOut}
           onPress={handleSignOut}
           style={styles.button}
         >

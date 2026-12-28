@@ -5,6 +5,7 @@ import { styles } from "./accounts.styles";
 import type { Account } from "./account.types";
 
 type AccountPickerProps = {
+  testIDPrefix?: string;
   // The full ["accounts", userId] list (active and archived), exactly as
   // the backend returned it.
   accounts: Account[];
@@ -45,6 +46,7 @@ function getAccountOptionLabel(account: Account): string {
  * mounted inside it.
  */
 export function AccountPicker({
+  testIDPrefix,
   accounts,
   selectedAccountId,
   onChange,
@@ -81,6 +83,7 @@ export function AccountPicker({
       <Pressable
         accessibilityRole="button"
         style={styles.selectControl}
+        testID={testIDPrefix ? `${testIDPrefix}.open` : undefined}
         onPress={() => setIsVisible(true)}
       >
         <Text style={styles.selectControlText}>{selectedLabel}</Text>
@@ -108,6 +111,7 @@ export function AccountPicker({
               <Pressable
                 style={styles.modalOption}
                 onPress={() => handleSelect(null)}
+                testID={testIDPrefix ? `${testIDPrefix}.clear` : undefined}
               >
                 <Text
                   style={[
@@ -145,6 +149,7 @@ export function AccountPicker({
 
             <Pressable
               style={styles.modalCloseButton}
+              testID={testIDPrefix ? `${testIDPrefix}.close` : undefined}
               onPress={() => setIsVisible(false)}
             >
               <Text style={styles.buttonText}>Close</Text>
