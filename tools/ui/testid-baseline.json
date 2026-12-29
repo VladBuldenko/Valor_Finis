@@ -1,0 +1,1357 @@
+{
+  "note": "Legacy interactive elements without a testID. Entries may only be removed; adding one needs review. Key: file | component | element | what it does.",
+  "entries": [
+    {
+      "key": "apps/mobile/app/sign-in.tsx | SignInScreen | Link | href=\"/forgot-password\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/app/sign-in.tsx | SignInScreen | Link | href=\"/sign-up\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/app/sign-in.tsx | SignInScreen | Pressable | onPress=handleLogin",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/app/sign-in.tsx | SignInScreen | TextInput | onChangeText=setEmail",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/app/sign-in.tsx | SignInScreen | TextInput | onChangeText=setPassword",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/components/paged-list-footer.tsx | PagedListFooter | Pressable | onPress=onLoadMore",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | Pressable | onPress=() => setIsTypePickerVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | Pressable | onPress=() => setIsTypePickerVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | Pressable | onPress=() => { setType(option); setIsTypePickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | Pressable | onPress=handleCreateAccount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | TextInput | onChangeText=setCurrency",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | TextInput | onChangeText=setOpeningBalance",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-create-screen.tsx | AccountCreateScreen | TextInput | onChangeText=setOpeningBalanceDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | LoadError | onRetry=() => void accountsQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | Pressable | href={{ pathname: \"/accounts/[id]/edit\", params: { id: account.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | Pressable | onPress=() => setDirection(option)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | Pressable | onPress=handleArchive",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | Pressable | onPress=handleDeleteAccount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | Pressable | onPress=handleReactivate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | Pressable | onPress=handleSubmitTransaction",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | QueryBoundary | query=transactionsQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | TextInput | onChangeText=setAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | TextInput | onChangeText=setDescription",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-detail-screen.tsx | AccountDetailScreen | TextInput | onChangeText=setTransactionDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | Pressable | onPress=() => setIsTypePickerVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | Pressable | onPress=() => setIsTypePickerVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | Pressable | onPress=() => { setType(option); setIsTypePickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | Pressable | onPress=handleSaveChanges",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | TextInput | onChangeText=setCurrency",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-edit-screen.tsx | AccountEditScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/account-picker.tsx | AccountPicker | Pressable | onPress=() => setIsVisible(false)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/accounts-screen.tsx | AccountsScreen | Pressable | href=\"/accounts/new\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/accounts-screen.tsx | AccountsScreen | Pressable | href={{ pathname: \"/accounts/[id]\", params: { id: account.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/accounts-screen.tsx | AccountsScreen | Pressable | href={{ pathname: \"/accounts/[id]/edit\", params: { id: account.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/accounts-screen.tsx | AccountsScreen | Pressable | onPress=() => setListView(\"active\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/accounts-screen.tsx | AccountsScreen | Pressable | onPress=() => setListView(\"archived\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/accounts-screen.tsx | AccountsScreen | QueryBoundary | query=accountsQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/accounts/accounts-screen.tsx | AccountsScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/analytics-screen.tsx | AnalyticsScreen | Pressable | onPress=() => setSelectedPeriod(period)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/analytics-screen.tsx | AnalyticsScreen | QueryBoundary | query=categoryTrendQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/analytics-screen.tsx | AnalyticsScreen | QueryBoundary | query=forecastQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/analytics-screen.tsx | AnalyticsScreen | QueryBoundary | query=trendQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/analytics-screen.tsx | AnalyticsScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/financial-overview-screen.tsx | FinancialOverviewScreen | InlineError | onRetry=() => void refetchOverview()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/financial-overview-screen.tsx | FinancialOverviewScreen | InlineError | onRetry=() => void refetchTrend()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/financial-overview-screen.tsx | FinancialOverviewScreen | Pressable | onPress=handleNextMonth",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/financial-overview-screen.tsx | FinancialOverviewScreen | Pressable | onPress=handlePreviousMonth",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/financial-overview-screen.tsx | FinancialOverviewScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/analytics/financial-overview-screen.tsx | RetryButton | Pressable | onPress=onRetry",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/auth/auth-screen.tsx | AuthButton | Pressable | onPress=props.onPress",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/auth/auth-screen.tsx | AuthField | TextInput | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/auth/check-email-screen.tsx | CheckEmailScreen | Link | href=\"/sign-in\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/auth/forgot-password-screen.tsx | ForgotPasswordScreen | Link | href=\"/sign-in\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/auth/sign-up-screen.tsx | SignUpScreen | Link | href=\"/sign-in\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | LoadError | onRetry=() => void refetchCategories()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=() => setIsCategoryPickerVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=() => setIsCategoryPickerVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=() => setIsPeriodPickerVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=() => setIsPeriodPickerVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=() => { setPeriod(option); setIsPeriodPickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=() => { setSelectedCategoryId(category.id); setIsCategoryPickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=() => { setSelectedCategoryId(null); setIsCategoryPickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | Pressable | onPress=handleCreateBudget",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | TextInput | onChangeText=setEndDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | TextInput | onChangeText=setLimitAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-create-screen.tsx | BudgetCreateScreen | TextInput | onChangeText=setStartDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | LoadError | onRetry=() => void refetchCategories()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => setIsCategoryPickerVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => setIsCategoryPickerVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => setIsPeriodPickerVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => setIsPeriodPickerVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => { setPeriod(option); setIsPeriodPickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => { setSelectedCategoryId(category.id); setIsCategoryPickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=() => { setSelectedCategoryId(null); setIsCategoryPickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | Pressable | onPress=handleSaveChanges",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | TextInput | onChangeText=setEndDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | TextInput | onChangeText=setLimitAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budget-edit-screen.tsx | BudgetEditScreen | TextInput | onChangeText=setStartDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budgets-screen.tsx | BudgetsScreen | InlineError | onRetry=() => void budgetStatusQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budgets-screen.tsx | BudgetsScreen | Pressable | href=\"/budgets/new\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budgets-screen.tsx | BudgetsScreen | Pressable | href={{ pathname: \"/budgets/[id]/edit\", params: { id: budget.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budgets-screen.tsx | BudgetsScreen | Pressable | onPress=() => handleDeleteBudget(budget)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budgets-screen.tsx | BudgetsScreen | QueryBoundary | query=budgetsQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/budgets/budgets-screen.tsx | BudgetsScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/categories-screen.tsx | CategoriesScreen | Pressable | href=\"/categories/new\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/categories-screen.tsx | CategoriesScreen | Pressable | href={{ pathname: \"/categories/[id]/edit\", params: { id: category.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/categories-screen.tsx | CategoriesScreen | Pressable | onPress=() => handleDeleteCategory(category)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/categories-screen.tsx | CategoriesScreen | Pressable | onPress=() => handleToggleVisibility(category)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/categories-screen.tsx | CategoriesScreen | QueryBoundary | query=categoriesQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/categories-screen.tsx | CategoriesScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-create-screen.tsx | CategoryCreateScreen | Pressable | onPress=handleCreateCategory",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-create-screen.tsx | CategoryCreateScreen | TextInput | onChangeText=setColor",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-create-screen.tsx | CategoryCreateScreen | TextInput | onChangeText=setIcon",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-create-screen.tsx | CategoryCreateScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-edit-screen.tsx | CategoryEditScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-edit-screen.tsx | CategoryEditScreen | Pressable | onPress=() => router.back()",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-edit-screen.tsx | CategoryEditScreen | Pressable | onPress=handleSaveChanges",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-edit-screen.tsx | CategoryEditScreen | TextInput | onChangeText=setColor",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-edit-screen.tsx | CategoryEditScreen | TextInput | onChangeText=setIcon",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/categories/category-edit-screen.tsx | CategoryEditScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/dashboard/dashboard-screen.tsx | DashboardScreen | InlineError | onRetry=() => void budgetsQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/dashboard/dashboard-screen.tsx | DashboardScreen | InlineError | onRetry=() => void goalProgressQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/dashboard/dashboard-screen.tsx | DashboardScreen | QueryBoundary | query=budgetStatusQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/dashboard/dashboard-screen.tsx | DashboardScreen | QueryBoundary | query=categorySummaryQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/dashboard/dashboard-screen.tsx | DashboardScreen | QueryBoundary | query=financialOverviewQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/dashboard/dashboard-screen.tsx | DashboardScreen | QueryBoundary | query=goalsQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/dashboard/dashboard-screen.tsx | DashboardScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | AccountPicker | onChange=setSelectedAccountId",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | Button | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | Button | onPress=() => setSelectedCategoryId(category.id)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | Button | onPress=() => setSelectedCategoryId(null)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | Button | onPress=handleDeleteExpense",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | Button | onPress=handleSaveExpense",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | LoadError | onRetry=() => void refetchCategories()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | RetryAction | onRetry=() => void refetchAccounts()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | TextInput | onChangeText=setAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | TextInput | onChangeText=setCurrency",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | TextInput | onChangeText=setDescription",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | TextInput | onChangeText=setExpenseDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expense-detail-screen.tsx | ExpenseDetailScreen | TextInput | onChangeText=setTitle",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expenses-screen.tsx | ExpensesScreen | LoadError | onRetry=() => void accountsQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expenses-screen.tsx | ExpensesScreen | LoadError | onRetry=() => void categoriesQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expenses-screen.tsx | ExpensesScreen | Pressable | href={{ pathname: \"/expenses/[id]\", params: { id: expense.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expenses-screen.tsx | ExpensesScreen | Pressable | onPress=() => setIsCategoryPickerVisible(false)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expenses-screen.tsx | ExpensesScreen | QueryBoundary | query={ data: expensesList.merged ?? undefined, error: expensesFeed.error, // A failed LAT…#94d1f2e3",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/expenses/expenses-screen.tsx | ExpensesScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/alerts-screen.tsx | AlertsScreen | Pressable | onPress=() => setReviewed(false)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/alerts-screen.tsx | AlertsScreen | Pressable | onPress=() => setReviewed(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/alerts-screen.tsx | AlertsScreen | Pressable | onPress=() => void feed.fetchNextPage()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/alerts-screen.tsx | AlertsScreen | Pressable | onPress=() => void feed.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/alerts-screen.tsx | AlertsScreen | Pressable | onPress=() => { if (!guard.tryEnter()) { return; } setError(null); acknowledge.mutate(alert.id); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/alerts-screen.tsx | AlertsScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/inbox-screen.tsx | InboxScreen | Pressable | href=\"/inbox/alerts\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/inbox-screen.tsx | InboxScreen | Pressable | href=\"/rules/history\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/inbox-screen.tsx | InboxScreen | Pressable | href={{ pathname: \"/inbox/proposals/[id]\", params: { id: proposal.id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/inbox-screen.tsx | InboxScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/inbox-screen.tsx | SectionRetry | Pressable | onPress=onRetry",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/option-picker.tsx | OptionPicker | Pressable | onPress=() => setIsVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/option-picker.tsx | OptionPicker | Pressable | onPress=() => setIsVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/option-picker.tsx | OptionPicker | Pressable | onPress=() => { onChange(option.id); setIsVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/proposal-detail-screen.tsx | ProposalDetailScreen | Pressable | onPress=() => ask(\"confirm\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/proposal-detail-screen.tsx | ProposalDetailScreen | Pressable | onPress=() => ask(\"reject\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/proposal-detail-screen.tsx | ProposalDetailScreen | Pressable | onPress=() => void query.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/proposal-detail-screen.tsx | ProposalDetailScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | Pressable | href={{ pathname: \"/rules/[id]/edit\", params: { id: rule.id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | Pressable | href={{ pathname: \"/rules/[id]/preview\", params: { id: rule.id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | Pressable | href={{ pathname: \"/rules/history\", params: { rule_id: rule.id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | Pressable | onPress=() => requestAction(rule, \"delete\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | Pressable | onPress=() => requestAction(rule, \"enable\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | Pressable | onPress=() => requestAction(rule, action)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | Pressable | onPress=() => void ruleQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-detail-screen.tsx | RuleDetailScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-editor-screen.tsx | AllocationFields | Pressable | onPress=() => update({ targets: form.targets.filter((row) => row.goalId !== target.goalId) })",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-editor-screen.tsx | RuleCreateScreen | Pressable | onPress=() => setRuleType(type)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-editor-screen.tsx | RuleEditScreen | Pressable | onPress=() => void ruleQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-editor-screen.tsx | RuleEditorForm | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-editor-screen.tsx | RuleEditorForm | Pressable | onPress=data.refetchAll",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-editor-screen.tsx | RuleEditorForm | Pressable | onPress=handleSave",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-form-fields.tsx | IncomeSourceChips | Pressable | onPress=() => onChange(selected ? value.filter((item) => item !== source) : [...value, source])",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-form-fields.tsx | ModeSelector | Pressable | onPress=() => onChange(mode)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-form-fields.tsx | PolicySelector | Pressable | onPress=() => onChange(policy)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-form-fields.tsx | SwitchRow | Switch | onValueChange=onChange",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-form-fields.tsx | TextField | TextInput | onChangeText=onChangeText",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-history-card.tsx | RuleHistoryCard | Pressable | href=\"/inbox\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-history-card.tsx | RuleHistoryCard | Pressable | onPress=onToggle",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-history-screen.tsx | RuleHistoryScreen | Pressable | onPress=() => setFilters((current) => ({ ...current, status: option }))",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-history-screen.tsx | RuleHistoryScreen | Pressable | onPress=() => setFilters(NO_HISTORY_FILTERS)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-history-screen.tsx | RuleHistoryScreen | Pressable | onPress=() => void feed.fetchNextPage()",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-history-screen.tsx | RuleHistoryScreen | Pressable | onPress=() => void feed.refetch()",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-history-screen.tsx | RuleHistoryScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-preview-screen.tsx | RulePreviewScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-preview-screen.tsx | RulePreviewScreen | Pressable | onPress=() => setSource(option)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-preview-screen.tsx | RulePreviewScreen | Pressable | onPress=() => void ruleQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-preview-screen.tsx | RulePreviewScreen | Pressable | onPress=() => void showExample()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-preview-screen.tsx | RulePreviewScreen | Pressable | onPress=confirmTurnOn",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rule-preview-screen.tsx | RulePreviewScreen | TextInput | onChangeText=setAmountText",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rules-screen.tsx | RulesScreen | Pressable | href=\"/rules/history\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rules-screen.tsx | RulesScreen | Pressable | href=\"/rules/new\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rules-screen.tsx | RulesScreen | Pressable | href={{ pathname: \"/rules/[id]\", params: { id: rule.id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rules-screen.tsx | RulesScreen | Pressable | onPress=() => void query.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/financial-rules/rules-screen.tsx | RulesScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-create-screen.tsx | FutureObligationCreateScreen | Pressable | onPress=handleSave",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-edit-screen.tsx | FutureObligationEditScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-edit-screen.tsx | FutureObligationEditScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-edit-screen.tsx | FutureObligationEditScreen | Pressable | onPress=handleArchiveOrRestore",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-edit-screen.tsx | FutureObligationEditScreen | Pressable | onPress=handleSave",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-form.tsx | FutureObligationForm | Pressable | onPress=() => onScheduleChange(option)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-form.tsx | FutureObligationForm | TextInput | onChangeText=(text) => set(\"amount\", text)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-form.tsx | FutureObligationForm | TextInput | onChangeText=(text) => set(\"currency\", text)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-form.tsx | FutureObligationForm | TextInput | onChangeText=(text) => set(\"description\", text)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-form.tsx | FutureObligationForm | TextInput | onChangeText=(text) => set(\"finalDueDate\", text)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-form.tsx | FutureObligationForm | TextInput | onChangeText=(text) => set(\"firstDueDate\", text)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-form.tsx | FutureObligationForm | TextInput | onChangeText=(text) => set(\"name\", text)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrence-screen.tsx | FutureObligationOccurrenceScreen | Pressable | href={{ pathname: \"/expenses/[id]\", params: { id: linked.expense_id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrence-screen.tsx | FutureObligationOccurrenceScreen | Pressable | onPress=() => handleChoose(occurrence, candidate)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrence-screen.tsx | FutureObligationOccurrenceScreen | Pressable | onPress=() => handleUnlink(occurrence)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrence-screen.tsx | FutureObligationOccurrenceScreen | Pressable | onPress=() => setPicking((open) => !open)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrence-screen.tsx | FutureObligationOccurrenceScreen | QueryBoundary | query=candidatesQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrence-screen.tsx | FutureObligationOccurrenceScreen | QueryBoundary | query=overviewQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrence-screen.tsx | FutureObligationOccurrenceScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrences-screen.tsx | FutureObligationOccurrencesScreen | Pressable | onPress=() => setShowAllUpcoming(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrences-screen.tsx | FutureObligationOccurrencesScreen | QueryBoundary | query=overviewQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrences-screen.tsx | FutureObligationOccurrencesScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligation-occurrences-screen.tsx | OccurrenceRow | Pressable | href={{ pathname: \"/goals/bills/occurrence\", params: { obligationId: occurrence.obligation…#957a814d",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | Pressable | href=\"/goals/bills/links\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | Pressable | href={{ pathname: \"/goals/bills/[id]/edit\", params: { id: bill.id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | Pressable | href={{ pathname: \"/goals/bills/new\", params: { schedule: \"monthly\" } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | Pressable | href={{ pathname: \"/goals/bills/new\", params: { schedule: \"one_time\" } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | Pressable | onPress=() => bill.status === \"archived\" ? archiveMutation.mutate({ id: bill.id, status: \"…#60e7b846",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | Pressable | onPress=() => setView(option)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | QueryBoundary | query=listQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | QueryBoundary | query=upcomingQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/future-obligations-screen.tsx | FutureObligationsScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/upcoming-bills-card.tsx | UpcomingBillsCard | Pressable | href=\"/goals/bills\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/upcoming-bills-card.tsx | UpcomingBillsCard | Pressable | href={{ pathname: \"/goals/bills/new\", params: { schedule: \"monthly\" } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/future-obligations/upcoming-bills-card.tsx | UpcomingBillsCard | QueryBoundary | query=query",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-create-screen.tsx | GoalCreateScreen | Pressable | onPress=handleCreateGoal",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-create-screen.tsx | GoalCreateScreen | TextInput | onChangeText=setCurrency",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-create-screen.tsx | GoalCreateScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-create-screen.tsx | GoalCreateScreen | TextInput | onChangeText=setTargetAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-create-screen.tsx | GoalCreateScreen | TextInput | onChangeText=setTargetDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | LoadError | onRetry=() => void accountsQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | LoadError | onRetry=() => void goalQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | Pressable | onPress=() => setContributionSource(option)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | Pressable | onPress=() => setTransactionType(option)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | Pressable | onPress=handleSubmitTransaction",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | QueryBoundary | query=transactionsQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | TextInput | onChangeText=setAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-detail-screen.tsx | GoalDetailScreen | TextInput | onChangeText=setDescription",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | Pressable | onPress=() => setIsStatusPickerVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | Pressable | onPress=() => setIsStatusPickerVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | Pressable | onPress=() => { setStatus(option); setIsStatusPickerVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | Pressable | onPress=handleSaveChanges",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | TextInput | onChangeText=setName",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | TextInput | onChangeText=setTargetAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-edit-screen.tsx | GoalEditScreen | TextInput | onChangeText=setTargetDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-history-section.tsx | GoalHistorySection | QueryBoundary | query=query",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-partition-picker.tsx | GoalPartitionPicker | Pressable | onPress=() => handleSelect(option.key)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-partition-picker.tsx | GoalPartitionPicker | Pressable | onPress=() => setIsVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-partition-picker.tsx | GoalPartitionPicker | Pressable | onPress=() => setIsVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-plan-section.tsx | GoalPlanSection | Pressable | onPress=() => setEstimate(normalizeGoalDecimalAmount(input))",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-plan-section.tsx | GoalPlanSection | Pressable | onPress=() => { setEstimate(null); setInput(\"\"); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-plan-section.tsx | GoalPlanSection | QueryBoundary | query=estimateQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-plan-section.tsx | GoalPlanSection | QueryBoundary | query=planQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-plan-section.tsx | GoalPlanSection | TextInput | onChangeText=setInput",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-priorities-screen.tsx | GoalPrioritiesScreen | LoadError | onRetry=() => void goalsQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-priorities-screen.tsx | GoalPrioritiesScreen | Pressable | onPress=() => handleMove(index, \"down\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-priorities-screen.tsx | GoalPrioritiesScreen | Pressable | onPress=() => handleMove(index, \"up\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-priorities-screen.tsx | GoalPrioritiesScreen | Pressable | onPress=handleSave",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-rules-section.tsx | GoalRulesSection | Pressable | href={{ pathname: \"/rules/[id]\", params: { id: rule.id } }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-rules-section.tsx | GoalRulesSection | Pressable | onPress=() => void query.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goal-savings-overview-section.tsx | GoalSavingsOverviewSection | QueryBoundary | query=query",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | InlineError | onRetry=() => void goalProgressQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | href=\"/goals/new\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | href=\"/goals/planning\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | href=\"/goals/priorities\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | href={{ pathname: \"/goals/[id]\", params: { id: goal.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | href={{ pathname: \"/goals/[id]/edit\", params: { id: goal.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | onPress=() => handleDeleteGoal(goal)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | onPress=() => setListView(\"archived\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | Pressable | onPress=() => setListView(\"current\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | QueryBoundary | query=goalsQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/goals/goals-screen.tsx | GoalsScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-create-screen.tsx | IncomeCreateScreen | AccountPicker | onChange=setSelectedAccountId",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-create-screen.tsx | IncomeCreateScreen | Pressable | onPress=handleCreateIncome",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-create-screen.tsx | IncomeCreateScreen | RetryAction | onRetry=() => void refetchAccounts()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-create-screen.tsx | IncomeCreateScreen | TextInput | onChangeText=setAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-create-screen.tsx | IncomeCreateScreen | TextInput | onChangeText=setCurrency",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-create-screen.tsx | IncomeCreateScreen | TextInput | onChangeText=setDescription",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-create-screen.tsx | IncomeCreateScreen | TextInput | onChangeText=setReceivedAt",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | AccountPicker | onChange=setSelectedAccountId",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | Pressable | onPress=() => router.back()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | Pressable | onPress=handleDeleteIncome",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | Pressable | onPress=handleSaveChanges",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | RetryAction | onRetry=() => void refetchAccounts()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | TextInput | onChangeText=setAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | TextInput | onChangeText=setCurrency",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | TextInput | onChangeText=setDescription",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-edit-screen.tsx | IncomeEditScreen | TextInput | onChangeText=setReceivedAt",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-screen.tsx | IncomeScreen | InlineError | onRetry=() => void accountsQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-screen.tsx | IncomeScreen | Pressable | href=\"/income/new\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-screen.tsx | IncomeScreen | Pressable | href={{ pathname: \"/income/[id]/edit\", params: { id: income.id }, }}",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-screen.tsx | IncomeScreen | QueryBoundary | query={ data: incomeList.merged ?? undefined, error: incomeFeed.error, // A failed LATER p…#38948e6f",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-screen.tsx | IncomeScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-source-picker.tsx | IncomeSourcePicker | Pressable | onPress=() => setIsVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-source-picker.tsx | IncomeSourcePicker | Pressable | onPress=() => setIsVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/income/income-source-picker.tsx | IncomeSourcePicker | Pressable | onPress=() => { onChange(option); setIsVisible(false); }",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/planning/planning-screen.tsx | PlanningScreen | QueryBoundary | query=query",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/planning/planning-screen.tsx | PlanningScreen | RefreshControl | ",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | AccountPicker | onChange=setSelectedAccountId",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | Button | onPress=() => router.back()",
+      "count": 3
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | Button | onPress=() => router.replace(\"/expenses\")",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | Button | onPress=() => router.replace({ pathname: \"/expenses/[id]\", params: { id: confirmedExpenseId }, })",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | Button | onPress=() => setSelectedCategoryId(category.id)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | Button | onPress=() => setSelectedCategoryId(null)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | Button | onPress=handleConfirm",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | LoadError | onRetry=() => void refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | LoadError | onRetry=() => void refetchCategories()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | RetryAction | onRetry=() => void refetchAccounts()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | TextInput | onChangeText=setAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | TextInput | onChangeText=setCurrency",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | TextInput | onChangeText=setDescription",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | TextInput | onChangeText=setExpenseDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-review-screen.tsx | ReceiptReviewScreen | TextInput | onChangeText=setTitle",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-upload-screen.tsx | ReceiptUploadScreen | Button | onPress=handlePickFromLibrary",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-upload-screen.tsx | ReceiptUploadScreen | Button | onPress=handleRetryProcessing",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-upload-screen.tsx | ReceiptUploadScreen | Button | onPress=handleStartOver",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/receipts/receipt-upload-screen.tsx | ReceiptUploadScreen | Button | onPress=handleTakePhoto",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-account-picker.tsx | TransferAccountPicker | Pressable | onPress=() => handleSelect(account.id)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-account-picker.tsx | TransferAccountPicker | Pressable | onPress=() => setIsVisible(false)",
+      "count": 2
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-account-picker.tsx | TransferAccountPicker | Pressable | onPress=() => setIsVisible(true)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-create-screen.tsx | TransferCreateScreen | InlineError | onRetry=() => void refetchAccounts()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-create-screen.tsx | TransferCreateScreen | LoadError | onRetry=() => void refetchAccounts()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-create-screen.tsx | TransferCreateScreen | Pressable | onPress=handleCreateTransfer",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-create-screen.tsx | TransferCreateScreen | TextInput | onChangeText=setAmount",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-create-screen.tsx | TransferCreateScreen | TextInput | onChangeText=setDescription",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfer-create-screen.tsx | TransferCreateScreen | TextInput | onChangeText=setTransferDate",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfers-screen.tsx | TransfersScreen | InlineError | onRetry=() => void accountsQuery.refetch()",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfers-screen.tsx | TransfersScreen | Pressable | href=\"/transfers/new\"",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfers-screen.tsx | TransfersScreen | Pressable | onPress=() => handleDeleteTransfer(transfer)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfers-screen.tsx | TransfersScreen | Pressable | onPress=() => handlePostTransfer(transfer)",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfers-screen.tsx | TransfersScreen | QueryBoundary | query=transfersQuery",
+      "count": 1
+    },
+    {
+      "key": "apps/mobile/src/features/transfers/transfers-screen.tsx | TransfersScreen | RefreshControl | ",
+      "count": 1
+    }
+  ]
+}

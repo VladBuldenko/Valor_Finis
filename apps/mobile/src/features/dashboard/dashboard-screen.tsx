@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 
-import { uiIds } from "../../ui/test-ids";
+import { uiIds, uiScopes } from "../../ui/test-ids";
 import { InlineError, QueryBoundary } from "../../components/query-states";
 import { refetcherOf, useScreenRefresh } from "../../lib/screen-refresh";
 import {
@@ -222,7 +222,12 @@ export function DashboardScreen() {
 
           <Text style={styles.secondaryText}>{periodLabel}</Text>
 
-          <QueryBoundary query={summaryQuery} what="monthly summary" isEmpty={() => false}>
+          <QueryBoundary
+            query={summaryQuery}
+            what="monthly summary"
+            isEmpty={() => false}
+            testIDScope={uiScopes.home.summary}
+          >
             {(monthlySummary) => (
             <>
               <Text style={styles.amount}>

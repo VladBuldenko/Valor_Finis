@@ -1,13 +1,39 @@
-// Semantic roles. Keep money math and translated copy outside visual tokens.
+// COMPATIBILITY FACADE for the first Graphite pass (PR #148). It is derived from the
+// token modules and holds no value of its own, so there is still ONE source of truth.
+// New code imports tokens and the theme directly (see ui/index.ts); this export stays
+// until nothing imports it.
+import { semanticColors as c } from "./theme/semantic-colors.ts";
+import { palette } from "./tokens/colors.ts";
+import { radius } from "./tokens/shape.ts";
+import { sizing } from "./tokens/sizing.ts";
+import { spacing } from "./tokens/spacing.ts";
+import { typographyRoles } from "./tokens/typography.ts";
+
 export const graphite = {
   color: {
-    canvas: "#F3F4F6", surface: "#FFFFFF", ink: "#252930", muted: "#59616D",
-    divider: "#E7E9ED", outline: "#747B86", goal: "#24694F",
-    attention: "#89551F", danger: "#A63338", assistant: "#655093",
+    canvas: c.background.primary,
+    surface: c.surface.default,
+    ink: c.text.primary,
+    muted: c.text.muted,
+    divider: c.border.default,
+    outline: c.border.control,
+    goal: c.finance.savings,
+    attention: c.finance.attention,
+    danger: c.status.error.foreground,
+    assistant: c.accent.assistant.foreground,
   },
-  space: [0, 4, 8, 12, 16, 20, 24, 32],
-  radius: { control: 13, card: 26, floatingNav: 26 },
-  type: { caption: 12, body: 16, title: 20, heading: 27, amount: 38 },
-  minTarget: 48,
-  controlGap: 8,
+  space: [spacing.none, spacing.xxs, spacing.xs, spacing.sm, spacing.md, spacing.lg, spacing.xl, spacing.xxl],
+  radius: { control: radius.control, card: radius.card, floatingNav: radius.card },
+  type: {
+    caption: typographyRoles.caption.fontSize,
+    body: typographyRoles.body.fontSize,
+    title: typographyRoles.sectionTitle.fontSize,
+    heading: typographyRoles.screenTitle.fontSize,
+    amount: typographyRoles.displayAmount.fontSize,
+  },
+  minTarget: sizing.minTarget,
+  controlGap: sizing.targetGap,
 } as const;
+
+// Re-exported so existing imports of the primitive palette keep working.
+export { palette };

@@ -3,9 +3,12 @@ import { Modal, Pressable, ScrollView, Text } from "react-native";
 
 import { styles } from "./accounts.styles";
 import type { Account } from "./account.types";
+import { itemTestId, pickerTestId, uiItemBases, type TestIdPickerPrefix } from "../../ui/test-ids";
+import { sessionInstanceKeys } from "../../ui/testing/session-instance-keys";
 
 type AccountPickerProps = {
-  testIDPrefix?: string;
+  // Registered automation prefix (ui/test-ids.ts). Omit and no ids are set.
+  testIDPrefix?: TestIdPickerPrefix;
   // The full ["accounts", userId] list (active and archived), exactly as
   // the backend returned it.
   accounts: Account[];
@@ -83,7 +86,7 @@ export function AccountPicker({
       <Pressable
         accessibilityRole="button"
         style={styles.selectControl}
-        testID={testIDPrefix ? `${testIDPrefix}.open` : undefined}
+        testID={testIDPrefix ? pickerTestId(testIDPrefix, "open") : undefined}
         onPress={() => setIsVisible(true)}
       >
         <Text style={styles.selectControlText}>{selectedLabel}</Text>
@@ -97,11 +100,16 @@ export function AccountPicker({
         animationType="slide"
         onRequestClose={() => setIsVisible(false)}
       >
+        {/* The backdrop and sheet are not accessibility elements: otherwise iOS
+            merges the whole list into one and no row (or its testID) can be
+            reached by VoiceOver or automation. "Close" remains the labelled way out. */}
         <Pressable
+          accessible={false}
           style={styles.modalOverlay}
           onPress={() => setIsVisible(false)}
         >
           <Pressable
+            accessible={false}
             style={styles.modalSheet}
             onPress={(event) => event.stopPropagation()}
           >
@@ -111,7 +119,7 @@ export function AccountPicker({
               <Pressable
                 style={styles.modalOption}
                 onPress={() => handleSelect(null)}
-                testID={testIDPrefix ? `${testIDPrefix}.clear` : undefined}
+                testID={testIDPrefix ? pickerTestId(testIDPrefix, "clear") : undefined}
               >
                 <Text
                   style={[
@@ -133,6 +141,12 @@ export function AccountPicker({
                     key={account.id}
                     style={styles.modalOption}
                     onPress={() => handleSelect(account.id)}
+                    testID={
+                      // The only registered prefix is the expense form's, so its row base applies.
+                      testIDPrefix
+                        ? itemTestId(uiItemBases.expenseAccountOption, sessionInstanceKeys.keyFor("account_option", account.id))
+                        : undefined
+                    }
                   >
                     <Text
                       style={[
@@ -149,7 +163,7 @@ export function AccountPicker({
 
             <Pressable
               style={styles.modalCloseButton}
-              testID={testIDPrefix ? `${testIDPrefix}.close` : undefined}
+              testID={testIDPrefix ? pickerTestId(testIDPrefix, "close") : undefined}
               onPress={() => setIsVisible(false)}
             >
               <Text style={styles.buttonText}>Close</Text>

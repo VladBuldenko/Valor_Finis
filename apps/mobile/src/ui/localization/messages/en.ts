@@ -1,0 +1,68 @@
+// English is the SOURCE catalog: its keys define every MessageKey, and its
+// {placeholders} define the typed parameters. {name} is replaced verbatim; amounts,
+// dates and percentages are formatted by localization/format.ts BEFORE they are
+// passed in, so a sentence is never assembled from translated fragments.
+export const en = {
+  // Widgets (Home) - the first-pass labels from PR #148 keep their meaning.
+  "widget.details": "Details",
+  "widget.assistant": "AI chat",
+  "widget.more": "More actions",
+  "widget.saved": "Saved",
+  "widget.spent": "Spent",
+  "widget.remaining": "Remaining",
+  "widget.overBudget": "Over budget",
+  "widget.availableMoney": "Available money",
+  "widget.savingsGoals": "Savings goals",
+  "widget.spendingBudgets": "Spending and budgets",
+  "widget.progressSummary": "{current} of {target}",
+
+  // Navigation and header
+  "nav.home": "Home",
+  "nav.activity": "Activity",
+  "nav.accounts": "Accounts",
+  "nav.planning": "Planning",
+  "nav.insights": "Insights",
+  "nav.add": "Add",
+  "header.profile": "Profile",
+  "header.assistant": "AI chat",
+  "header.menu": "Menu",
+  "header.settings": "Settings",
+  "header.notifications": "Notifications",
+
+  // Actions
+  "action.cancel": "Cancel",
+  "action.confirm": "Confirm",
+  "action.save": "Save",
+  "action.delete": "Delete",
+  "action.edit": "Edit",
+  "action.close": "Close",
+  "action.back": "Back",
+  "action.search": "Search",
+  "action.filter": "Filter",
+  "action.retry": "Retry",
+
+  // Screen states
+  "state.loading": "Loading…",
+  "state.empty": "Nothing here yet",
+  "state.error": "Something went wrong. Please try again.",
+  "state.offline": "No connection",
+
+  // Dialogs
+  "dialog.discardTitle": "Discard changes?",
+  "dialog.discardMessage": "Your changes have not been saved.",
+  "dialog.discardKeep": "Keep editing",
+  "dialog.discardConfirm": "Discard",
+
+  // Financial presentation (accessibility wording)
+  "finance.missing": "No amount",
+  "finance.unknown": "Amount unavailable",
+  "finance.hidden": "Amount hidden",
+  "finance.minus": "minus",
+  "finance.over": "{percent} of the limit, over budget",
+  "finance.progressUnavailable": "Progress unavailable",
+  "finance.progressOverUnknown": "Over budget, percentage unavailable",
+
+  // Plurals (count is a whole number)
+  "count.accounts": { one: "{count} account", other: "{count} accounts" },
+  "count.upcomingPayments": { one: "{count} upcoming payment", other: "{count} upcoming payments" },
+} as const;
