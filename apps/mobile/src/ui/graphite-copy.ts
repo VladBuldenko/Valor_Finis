@@ -1,29 +1,43 @@
-export const languages = ["en", "de", "uk", "ru"] as const;
-export type Language = (typeof languages)[number];
+// COMPATIBILITY ADAPTER for the first Graphite pass. The strings now live in the
+// localization catalogs (localization/messages/*); this keeps the old flat accessor
+// working for existing callers and tests. New code uses createTranslator().
+import { supportedLocales, type Locale } from "./localization/locales.ts";
+import { createTranslator } from "./localization/translate.ts";
 
-const en = {
-  details: "Details", assistant: "AI chat", more: "More actions",
-  saved: "Saved", spent: "Spent", remaining: "Remaining", overBudget: "Over budget",
-};
-type Copy = Record<keyof typeof en, string>;
+export const languages = supportedLocales;
+export type Language = Locale;
 
-const messages: Record<Language, Copy> = {
-  en,
-  de: {
-    details: "Details", assistant: "KI-Chat", more: "Weitere Aktionen",
-    saved: "Gespart", spent: "Ausgegeben", remaining: "Übrig", overBudget: "Budget überschritten",
-  },
-  uk: {
-    details: "Деталі", assistant: "Чат із ШІ", more: "Інші дії",
-    saved: "Накопичено", spent: "Витрачено", remaining: "Залишок", overBudget: "Перевищення бюджету",
-  },
-  ru: {
-    details: "Детали", assistant: "AI-чат", more: "Другие действия",
-    saved: "Накоплено", spent: "Потрачено", remaining: "Остаток", overBudget: "Превышение бюджета",
-  },
+type GraphiteCopy = {
+  readonly details: string;
+  readonly assistant: string;
+  readonly more: string;
+  readonly saved: string;
+  readonly spent: string;
+  readonly remaining: string;
+  readonly overBudget: string;
 };
 
-export function graphiteCopy(locale = "en"): Readonly<Copy> {
-  const language = locale.trim().toLowerCase().split(/[-_]/)[0];
-  return messages[languages.find((key) => key === language) ?? "en"];
+const cache = new Map<Locale, Readonly<GraphiteCopy>>();
+
+export function graphiteCopy(locale = "en"): Readonly<GraphiteCopy> {
+  const { t, locale: resolved } = createTranslator(locale);
+  const existing = cache.get(resolved);
+
+  if (existing) {
+    return existing;
+  }
+
+  const copy: Readonly<GraphiteCopy> = {
+    details: t("widget.details"),
+    assistant: t("widget.assistant"),
+    more: t("widget.more"),
+    saved: t("widget.saved"),
+    spent: t("widget.spent"),
+    remaining: t("widget.remaining"),
+    overBudget: t("widget.overBudget"),
+  };
+
+  cache.set(resolved, copy);
+
+  return copy;
 }

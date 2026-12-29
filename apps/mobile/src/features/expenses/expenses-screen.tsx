@@ -24,7 +24,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { describeCreateFailure } from "../../api/create-failure";
 import { AccountPicker } from "../accounts/account-picker";
 import { getAccounts } from "../accounts/account.service";
-import { uiIds } from "../../ui/test-ids";
+import { itemTestId, uiIds, uiItemBases } from "../../ui/test-ids";
+import { sessionInstanceKeys } from "../../ui/testing/session-instance-keys";
 import { PagedListFooter } from "../../components/paged-list-footer";
 import { LoadError, LoadingState, QueryBoundary } from "../../components/query-states";
 import {
@@ -467,10 +468,14 @@ export function ExpensesScreen() {
         onRequestClose={() => setIsCategoryPickerVisible(false)}
       >
         <Pressable
+          // Not an accessibility element, so each row stays reachable.
+          accessible={false}
           style={styles.modalOverlay}
           onPress={() => setIsCategoryPickerVisible(false)}
         >
           <Pressable
+            // Not an accessibility element, so each row stays reachable.
+            accessible={false}
             style={styles.modalSheet}
             onPress={(event) => event.stopPropagation()}
           >
@@ -501,6 +506,7 @@ export function ExpensesScreen() {
               {categories.map((category) => (
                 <Pressable
                   key={category.id}
+                  testID={itemTestId(uiItemBases.expenseCategoryOption, sessionInstanceKeys.keyFor("category_option", category.id))}
                   style={styles.modalOption}
                   onPress={() => {
                     setSelectedCategoryId(category.id);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { uiIds } from "./test-ids.ts";
+import { reservedUiIds, uiIds, uiScopes } from "./test-ids.ts";
 import { graphiteCopy, languages } from "./graphite-copy.ts";
 import { graphite } from "./graphite.ts";
 
@@ -35,7 +35,7 @@ test("Home and expense form automation IDs are unique and wired once in source",
       if (prefix) {
         const picker = read("../features/accounts/account-picker.tsx");
         for (const action of ["open", "clear", "close"]) {
-          assert.equal(picker.split("${testIDPrefix}." + action + "`").length, 2);
+          assert.equal(picker.split(`pickerTestId(testIDPrefix, "${action}")`).length, 2);
           ids.push(id + "." + action);
         }
       } else ids.push(id);
@@ -62,4 +62,38 @@ test("Graphite text contrast on both light backgrounds and minimum target size",
     }
   }
   assert.ok(graphite.minTarget >= 48 && graphite.controlGap >= 8);
+});
+
+test("shared state components expand the Home summary scope exactly once", () => {
+  const dashboard = read("../features/dashboard/dashboard-screen.tsx");
+  assert.equal(dashboard.split("testIDScope={uiScopes.home.summary}").length, 2);
+  const states = read("../components/query-states.tsx");
+  for (const part of ["loading", "empty", "error", "retry"])
+    assert.ok(states.includes(`scoped(testIDScope, "${part}")`), part);
+  // Without a scope no id is set, so adopting the prop can never create duplicates.
+  assert.ok(states.includes("scope ? scopeTestId(scope, part) : undefined"));
+  assert.equal(uiScopes.home.summary, "vf.home.summary");
+});
+
+test("reserved ids stay unreferenced until their surface exists", () => {
+  const files = (dir) => readdirSync(new URL(dir, import.meta.url), { withFileTypes: true }).flatMap(entry => {
+    const rel = dir + entry.name;
+    return entry.isDirectory() ? files(rel + "/") : /\.(tsx?|mjs)$/.test(entry.name) && !/\.test\./.test(entry.name) ? [rel] : [];
+  });
+  const sources = [...files("../features/"), ...files("../components/"), ...files("../../app/")].map(read).join("\n");
+  assert.ok(!sources.includes("reservedUiIds"), "move an id into uiIds when its element is wired");
+  for (const group of Object.values(reservedUiIds))
+    for (const id of Object.values(group)) assert.ok(!sources.includes(`"${id}"`), id);
+});
+
+// Runtime finding: an accessible backdrop merged every row into one iOS element,
+// so row ids could not be reached. Structure only; the behaviour was observed on a
+// simulator for the account picker.
+test("migrated option lists do not merge their rows into the backdrop", () => {
+  for (const path of ["../features/accounts/account-picker.tsx", "../features/expenses/expenses-screen.tsx"]) {
+    const source = read(path);
+    for (const style of ["modalOverlay", "modalSheet"]) {
+      assert.match(source, new RegExp(`accessible=\\{false\\}\\s+style=\\{styles\\.${style}\\}`), `${path} ${style}`);
+    }
+  }
 });
