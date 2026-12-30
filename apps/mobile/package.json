@@ -8,7 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "expo lint src app gallery",
+    "ui:gallery": "node scripts/start-ui-gallery.js",
     "test": "node scripts/run-unit-tests.js"
   },
   "dependencies": {

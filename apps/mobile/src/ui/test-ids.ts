@@ -14,6 +14,42 @@
 import { INSTANCE_KEY, TestIdError, type InstanceKey } from "./testing/test-id-rules.ts";
 
 export const uiIds = {
+  // Development-only UI Gallery (apps/mobile/gallery). Not part of the product.
+  gallery: {
+    screen: "vf.gallery.screen",
+    privacy: "vf.gallery.toolbar.privacy",
+    reset: "vf.gallery.toolbar.reset",
+    buttonPrimary: "vf.gallery.buttons.primary",
+    buttonSecondary: "vf.gallery.buttons.secondary",
+    buttonGhost: "vf.gallery.buttons.ghost",
+    buttonDestructive: "vf.gallery.buttons.destructive",
+    buttonDisabled: "vf.gallery.buttons.disabled",
+    buttonLoading: "vf.gallery.buttons.loading",
+    buttonCompact: "vf.gallery.buttons.compact",
+    buttonLong: "vf.gallery.buttons.long",
+    iconNeutral: "vf.gallery.icon_buttons.neutral",
+    iconPrimary: "vf.gallery.icon_buttons.primary",
+    iconSubtle: "vf.gallery.icon_buttons.subtle",
+    iconDestructive: "vf.gallery.icon_buttons.destructive",
+    iconBadge: "vf.gallery.icon_buttons.badge",
+    iconDisabled: "vf.gallery.icon_buttons.disabled",
+    textPlain: "vf.gallery.fields.plain",
+    textError: "vf.gallery.fields.error",
+    textSecure: "vf.gallery.fields.secure",
+    textReadOnly: "vf.gallery.fields.read_only",
+    textDisabled: "vf.gallery.fields.disabled",
+    textMultiline: "vf.gallery.fields.multiline",
+    amount: "vf.gallery.amount.value",
+    card: "vf.gallery.cards.pressable",
+    sectionAction: "vf.gallery.cards.section_action",
+    openSheet: "vf.gallery.overlays.open_sheet",
+    openDialog: "vf.gallery.overlays.open_dialog",
+    openDestructiveDialog: "vf.gallery.overlays.open_destructive_dialog",
+    sheetAction: "vf.gallery.overlays.sheet_action",
+    sheetNote: "vf.gallery.overlays.sheet_note",
+    showSuccess: "vf.gallery.feedback.show_success",
+    success: "vf.gallery.feedback.success"
+  },
   home: {
     screen: "vf.home.screen",
     overview: "vf.home.overview",
@@ -46,6 +82,37 @@ export const uiIds = {
 } as const;
 
 export const uiScopes = {
+  gallery: {
+    nav: "vf.gallery.nav",
+    language: "vf.gallery.language",
+    region: "vf.gallery.region",
+    goalWidget: "vf.gallery.goal_widget",
+    spendingWidget: "vf.gallery.spending_widget",
+    goalState: "vf.gallery.goal_state",
+    spendingState: "vf.gallery.spending_state",
+    spendingPeriod: "vf.gallery.spending_period",
+    widgetDetails: "vf.gallery.widget_details",
+    widgetAssistant: "vf.gallery.widget_assistant",
+    widgetMore: "vf.gallery.widget_more",
+    amountClear: "vf.gallery.amount_actions",
+    amountSamples: "vf.gallery.amount_samples",
+    selectCategory: "vf.gallery.select_category",
+    selectAccount: "vf.gallery.select_account",
+    selectDisabled: "vf.gallery.select_disabled",
+    selectLoading: "vf.gallery.select_loading",
+    selectEmpty: "vf.gallery.select_empty",
+    selectLong: "vf.gallery.select_long",
+    sheet: "vf.gallery.sheet",
+    dialog: "vf.gallery.dialog",
+    loading: "vf.gallery.loading",
+    empty: "vf.gallery.empty",
+    error: "vf.gallery.error",
+    emptyKind: "vf.gallery.empty_kind",
+    responsive: "vf.gallery.responsive",
+    responsiveWidget: "vf.gallery.responsive_widget",
+    localizationWidget: "vf.gallery.localization_widget",
+    privacyWidget: "vf.gallery.privacy_widget"
+  },
   home: {
     // QueryBoundary of the "This month" card: vf.home.summary.loading|error|retry
     summary: "vf.home.summary"
@@ -124,9 +191,15 @@ export type TestIdItemBase = Leaves<typeof uiItemBases>;
 export type TestIdPickerPrefix = (typeof uiPickerPrefixes)[number];
 
 const STATE_PARTS = ["loading", "empty", "error", "retry"] as const;
+// Parts of the reusable components; each expands a caller's registered scope.
+const COMPONENT_PARTS = [
+  "card", "details", "assistant", "more", "open", "clear", "close", "confirm", "cancel", "action", "secondary", "backdrop", "sheet", "refresh"
+] as const;
+const SCOPE_PARTS: readonly string[] = [...STATE_PARTS, ...COMPONENT_PARTS];
 const PICKER_PARTS = ["open", "clear", "close"] as const;
 
 export type StatePart = (typeof STATE_PARTS)[number];
+export type ScopePart = StatePart | (typeof COMPONENT_PARTS)[number];
 export type PickerPart = (typeof PICKER_PARTS)[number];
 
 const leaves = (value: unknown): string[] =>
@@ -139,10 +212,10 @@ const registeredPrefixes = new Set<string>(uiPickerPrefixes);
 // The types stop typed callers; these checks stop untyped ones. A failure is a
 // programmer error, and the message never repeats the rejected value.
 
-// <scope>.loading|empty|error|retry for a shared state component.
-export function scopeTestId(scope: TestIdScope, part: StatePart): string {
+// <scope>.<part> for a shared or composite component.
+export function scopeTestId(scope: TestIdScope, part: ScopePart): string {
   if (!registeredScopes.has(scope)) throw new TestIdError("unregistered_scope");
-  if (!STATE_PARTS.includes(part)) throw new TestIdError("unknown_part");
+  if (!SCOPE_PARTS.includes(part)) throw new TestIdError("unknown_part");
 
   return `${scope}.${part}`;
 }
@@ -154,6 +227,14 @@ export function stateTestIds(scope: TestIdScope): Readonly<Record<StatePart, str
     error: scopeTestId(scope, "error"),
     retry: scopeTestId(scope, "retry")
   };
+}
+
+// <scope>.option.<instance key> for one choice inside a composite component.
+export function optionTestId(scope: TestIdScope, instanceKey: InstanceKey): string {
+  if (!registeredScopes.has(scope)) throw new TestIdError("unregistered_scope");
+  if (!INSTANCE_KEY.test(instanceKey)) throw new TestIdError("invalid_instance_key");
+
+  return `${scope}.option.${instanceKey}`;
 }
 
 // <prefix>.open|clear|close for a picker control.

@@ -33,7 +33,7 @@ const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
 
-    return entry.isDirectory() ? (entry.name === "node_modules" ? [] : walk(path)) : [path];
+    return entry.isDirectory() ? (entry.name === "node_modules" || entry.name.startsWith(".") ? [] : walk(path)) : [path];
   });
 
 const { catalogs, validateCatalogs, staticIdProblems, findDuplicateIds, palette, supportedLocales } = await import(`${UI}/index.ts`);
@@ -64,7 +64,9 @@ for (const { first, second } of findDuplicateIds(registered.map(([, id]) => id))
 }
 
 // 3. app source: identifier values and missing identifiers
-const sourceFiles = [...walk(join(MOBILE, "src")), ...walk(join(MOBILE, "app"))]
+// The development gallery follows the same identifier rules as the product.
+const GALLERY = join(MOBILE, "gallery");
+const sourceFiles = [...walk(join(MOBILE, "src")), ...walk(join(MOBILE, "app")), ...(existsSync(GALLERY) ? walk(GALLERY) : [])]
   .filter((path) => /\.(tsx|ts)$/.test(path) && !/\.test\./.test(path))
   .sort();
 const BASELINE = join(ROOT, "tools/ui/testid-baseline.json");

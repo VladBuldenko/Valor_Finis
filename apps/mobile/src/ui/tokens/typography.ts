@@ -7,7 +7,7 @@ export const fontFamily = { system: undefined } as const;
 export type FontWeight = "400" | "500" | "600" | "700";
 
 // Which semantic text colour a role uses by default (resolved in theme/).
-export type TextColorRole = "primary" | "secondary" | "muted" | "inverse" | "error";
+export type TextColorRole = "primary" | "secondary" | "muted" | "inverse" | "error" | "success" | "warning" | "info";
 // "action": the colour depends on the button variant; see theme/buttons.ts.
 export type RoleColor = TextColorRole | "action";
 

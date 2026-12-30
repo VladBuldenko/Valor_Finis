@@ -63,6 +63,31 @@ export const en = {
   "finance.progressOverUnknown": "Over budget, percentage unavailable",
 
   // Plurals (count is a whole number)
+  // Component library (VF-UI-FOUNDATION-002)
+  "widget.target": "Target",
+  "widget.budget": "Budget",
+  "widget.monthlyContribution": "Monthly contribution",
+  "widget.goalReached": "Goal reached",
+  "widget.budgetUsed": "Budget fully used",
+  "widget.progress": "Progress",
+  "widget.moreShort": "More",
+  "widget.actionFor": "{action}: {title}",
+  "widget.noData": "No data yet",
+  "widget.noDataHint": "Add an entry to see it here.",
+  "action.clear": "Clear",
+  "action.showMore": "Show options",
+  "field.requiredLabel": "{label}, required",
+  "select.placeholder": "Select",
+  "select.empty": "No options",
+  "amount.label": "{label}, {currency}",
+  "amount.errorInvalid": "Enter a number, for example {example}.",
+  "amount.errorAmbiguous": "Use one decimal separator and no thousands separator, for example {example}.",
+  "amount.errorDecimals": "Use at most 2 decimal places.",
+  "amount.errorTooLong": "This amount is too large.",
+  "amount.errorIncomplete": "Finish the amount, for example {example}.",
+  "finance.progressHidden": "Progress hidden",
+  "a11y.unread": { one: "{count} unread", other: "{count} unread" },
+
   "count.accounts": { one: "{count} account", other: "{count} accounts" },
   "count.upcomingPayments": { one: "{count} upcoming payment", other: "{count} upcoming payments" },
 } as const;

@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Valor Finis UI Gallery",
+    "slug": "valor-finis-ui-gallery",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "experiments": { "reactCompiler": true }
+  }
+}

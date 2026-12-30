@@ -8,8 +8,8 @@
 //   1. uiIds, uiScopes, uiItemBases, uiPickerPrefixes imported from src/ui/test-ids
 //      (also through src/ui, a renamed or namespace import, element access with a
 //      literal key, or a local const alias);
-//   2. a builder of that module, with an approved selector (and, for itemTestId, a
-//      key from sessionInstanceKeys.keyFor or a forwarded `instanceKey`);
+//   2. a builder of that module, with an approved selector (and, for itemTestId and
+//      optionTestId, a key from sessionInstanceKeys.keyFor or a forwarded `instanceKey`);
 //   3. FORWARDING: a value read from a function parameter under the name testID,
 //      testIDPrefix or testIDScope, passed on under the SAME name. Safe because
 //      every JSX attribute and object property with those names is checked here;
@@ -20,9 +20,10 @@
 //
 // WHAT IT CANNOT SEE (documented, not guessed): what a caller outside JSX puts in a
 // forwarded prop; objects mutated through aliases or Object.assign; controls made
-// with createElement, spreads from imports, Alert.alert buttons or third-party
-// internals; whether two placements are ever on screen together. Clean output is a
-// syntax-level statement, not a proof about runtime values.
+// with createElement (tsc still requires the ids of a composite library component),
+// spreads from imports, Alert.alert buttons or third-party internals; whether two
+// placements are ever on screen together; one element rendered several times. Clean
+// output is a syntax-level statement, not a proof about runtime values.
 //
 // Diagnostics carry a rule, a prop and a position, NEVER the rejected text.
 import { createRequire } from "node:module";
@@ -32,11 +33,14 @@ const ts = createRequire(new URL("../../apps/mobile/package.json", import.meta.u
 
 const ID_PROPS = new Set(["testID", "testIDPrefix", "testIDScope"]);
 // Builders of the registry module; approved only when imported from it.
-const BUILDERS = new Set(["itemTestId", "scopeTestId", "stateTestIds", "pickerTestId"]);
+const BUILDERS = new Set(["itemTestId", "optionTestId", "scopeTestId", "stateTestIds", "pickerTestId"]);
+// These take an instance key as their second argument.
+const KEYED_BUILDERS = new Set(["itemTestId", "optionTestId"]);
 const REGISTRY_ROOTS = new Set(["uiIds", "uiScopes", "uiItemBases", "uiPickerPrefixes"]);
 // Modules are matched by resolved path, so a local file named test-ids is not trusted.
 const REGISTRY_MODULES = new Set(["apps/mobile/src/ui/test-ids", "apps/mobile/src/ui"]);
 const KEYS_MODULE = "apps/mobile/src/ui/testing/session-instance-keys";
+const LIBRARY_MODULE = "apps/mobile/src/ui/components";
 
 // What each id prop may receive. Only a uiIds entry or a builder result is a
 // complete identifier; scopes, prefixes and item bases are inputs that a shared
@@ -53,10 +57,30 @@ const HANDLERS = ["onPress", "onLongPress", "onPressIn", "onPressOut"];
 const ALWAYS = new Set(["TextInput", "Switch", "Button", "Slider", "RefreshControl"]);
 // Components that are a control only when given a press handler.
 const WHEN_PRESSABLE = new Set([
-  "Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback", "TouchableNativeFeedback", "Text",
+  "Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback", "TouchableNativeFeedback", "Text", "Card",
 ]);
 // Project wrappers with a KNOWN id contract: element -> the prop that carries it.
 const WRAPPERS = { AccountPicker: "testIDPrefix", RetryAction: "testIDScope", LoadError: "testIDScope", InlineError: "testIDScope", QueryBoundary: "testIDScope" };
+// Component library elements. Matched only when they come from the library, so a
+// feature's own component of the same name is judged by its own elements.
+//   ids    props that must always carry an identifier; `when` limits that to
+//          elements that have one of these props, because only then is there a control
+//   parts  the ids the component builds from its scope: true, or the prop that
+//          makes the part appear. Two elements must not build the same one.
+// identifiers.test.ts renders every component and compares it with `parts`.
+export const LIBRARY = {
+  IconButton: { ids: ["testID"] },
+  TextField: { ids: ["testID"] },
+  AmountField: { ids: ["testID", "testIDScope"], parts: { clear: true } },
+  SelectField: { ids: ["testIDScope"], parts: { open: true, sheet: true, close: true, backdrop: true, loading: true } },
+  FinancialWidget: { ids: ["testIDScope"], parts: { card: true, details: true, assistant: true, more: true, loading: true, error: true, retry: true } },
+  BottomSheet: { ids: ["testIDScope"], parts: { sheet: true, close: true, backdrop: true } },
+  ConfirmDialog: { ids: ["testIDScope"], parts: { sheet: true, confirm: true, cancel: true } },
+  LoadingState: { ids: [], parts: { loading: true } },
+  EmptyState: { ids: ["testIDScope"], when: ["action", "secondaryAction"], parts: { empty: true, action: "action", secondary: "secondaryAction" } },
+  ErrorState: { ids: ["testIDScope"], parts: { error: true, retry: "onRetry", action: "action" } },
+  ScreenContainer: { ids: ["testIDScope"], when: ["onRefresh"], parts: { refresh: "onRefresh" } },
+};
 // Attributes that describe what a control does; the first one present names it in
 // the baseline, so an identity survives moving lines and reformatting.
 const SIGNATURE_PROPS = ["onPress", "onLongPress", "onValueChange", "onChangeText", "onRetry", "onChange", "href", "title", "placeholder", "query", "what"];
@@ -372,15 +396,19 @@ const approvedKey = (o) => o.kind === "key" || (o.kind === "parameter" && o.name
 
 function build(name, call, context, state) {
   const selector = call.arguments[0] ? evaluate(call.arguments[0], context, state) : [];
-  const key = name === "itemTestId" && call.arguments[1] ? evaluate(call.arguments[1], context, state) : [];
+  const keyed = KEYED_BUILDERS.has(name);
+  const key = keyed && call.arguments[1] ? evaluate(call.arguments[1], context, state) : [];
 
-  if (selector.length === 0 || !selector.every(approvedSelector) || (name === "itemTestId" && (key.length === 0 || !key.every(approvedKey)))) {
+  if (selector.length === 0 || !selector.every(approvedSelector) || (keyed && (key.length === 0 || !key.every(approvedKey)))) {
     return [rejected("unapproved-builder-argument")];
   }
 
   const selectors = new Set(selector.filter((o) => o.kind === "parameter").map((o) => o.id));
+  // <scope>.<part> of a registry scope is one fixed id, so its placements are counted.
+  const part = name === "scopeTestId" && call.arguments[1] ? unwrap(call.arguments[1]) : null;
+  const ids = part && ts.isStringLiteralLike(part) ? selector.filter((o) => o.kind === "registry").map((o) => [...o.path, part.text].join(".")) : [];
 
-  return [{ kind: name === "stateTestIds" ? "states" : "built", selectors }];
+  return [{ kind: name === "stateTestIds" ? "states" : "built", selectors, ids }];
 }
 
 // Follows a function declared in this file, with its parameters bound to the call.
@@ -492,11 +520,39 @@ function judge(expression, prop, resolver) {
   else if (absent.some((o) => !o.guarded)) presence = "partial";
   else if (absent.length > 0 || values.some((o) => o.kind === "forwarded")) presence = "optional";
 
-  // Only a wired id is a placement; scopes, bases and built ids are not.
-  const placed = values.filter((o) => o.kind === "registry" && o.path[0] === "uiIds").map((o) => o.path.join("."));
+  // A wired id and a fixed part of a scope are placements; bases and row ids are not.
+  const placed = values.flatMap((o) => (o.kind === "registry" && o.path[0] === "uiIds" ? [o.path.join(".")] : (o.ids ?? [])));
+  const scopes = values.filter((o) => o.kind === "registry" && o.path[0] === "uiScopes").map((o) => o.path.join("."));
 
-  return { presence, rule, placed: [...new Set(placed)] };
+  return { presence, rule, placed: [...new Set(placed)], scopes: [...new Set(scopes)] };
 }
+
+// The imported component(s) an element may be. Follows renamed and namespace
+// imports, const aliases, destructuring, conditions and memo(). Empty when the
+// element is not (traceably) imported.
+function componentsOf(expression, resolver, seen = new Set()) {
+  const node = unwrap(expression);
+  const pick = (found, key) => found.flatMap((o) => (o.name === "*" && key ? [{ ...o, name: key }] : []));
+
+  if (ts.isIdentifier(node)) {
+    const binding = resolver.lookup(node.text, node);
+
+    if (!binding || seen.has(binding)) return [];
+    if (binding.kind === "import") return [{ module: modulePath(binding.from, resolver.fileName), name: binding.imported }];
+    if (binding.kind !== "const" || !binding.initializer) return [];
+
+    return binding.path.reduce(pick, componentsOf(binding.initializer, resolver, new Set(seen).add(binding)));
+  }
+
+  if (ts.isPropertyAccessExpression(node)) return pick(componentsOf(node.expression, resolver, seen), node.name.text);
+  if (ts.isConditionalExpression(node)) return [node.whenTrue, node.whenFalse].flatMap((branch) => componentsOf(branch, resolver, seen));
+  if (ts.isBinaryExpression(node)) return [node.left, node.right].flatMap((side) => componentsOf(side, resolver, seen));
+  if (ts.isCallExpression(node) && node.arguments[0] && /(^|\.)memo$/.test(node.expression.getText())) return componentsOf(node.arguments[0], resolver, seen);
+
+  return [];
+}
+
+const fromLibrary = (component) => component.module === LIBRARY_MODULE || component.module.startsWith(`${LIBRARY_MODULE}/`);
 
 const position = (file, node) => {
   const { line, character } = file.getLineAndCharacterOfPosition(node.getStart(file));
@@ -583,7 +639,11 @@ export function analyzeSource(source, fileName = "source.tsx", { allowRawLiteral
     }
   }
 
-  // Placements made by one element: its id attributes and the objects spread into it.
+  // The library components an element may be, with what they require.
+  const libraryOf = (node) => componentsOf(node.tagName, resolver).filter((c) => fromLibrary(c) && Object.hasOwn(LIBRARY, c.name)).map((c) => ({ name: c.name, ...LIBRARY[c.name] }));
+
+  // Placements made by one element: its id attributes, the objects spread into it
+  // and the ids a library component builds from its scope.
   const elementPlacements = (node) => {
     const placed = new Set();
     const add = (expression, prop) => judged(expression, prop).placed.forEach((id) => placed.add(id));
@@ -605,6 +665,17 @@ export function analyzeSource(source, fileName = "source.tsx", { allowRawLiteral
 
             if (ID_PROPS.has(prop)) add(ts.isPropertyAssignment(property) ? property.initializer : property.name, prop);
           }
+        }
+      }
+    }
+
+    const written = new Map(node.attributes.properties.filter(ts.isJsxAttribute).map((a) => [a.name.getText(file), a.initializer]));
+    const scope = written.get("testIDScope");
+
+    if (scope && ts.isJsxExpression(scope) && scope.expression) {
+      for (const { parts = {} } of libraryOf(node)) {
+        for (const [part, needs] of Object.entries(parts)) {
+          if (needs === true || written.has(needs)) judged(scope.expression, "testIDScope").scopes.forEach((path) => placed.add(`${path}.${part}`));
         }
       }
     }
@@ -645,8 +716,9 @@ export function analyzeSource(source, fileName = "source.tsx", { allowRawLiteral
   // A function declaration, so the walk above can call it.
   function addControl(node) {
     const written = node.tagName.getText(file);
-    // import { Pressable as P } ... <P> ; <Animated.View>
-    const tag = imports.get(written) ?? written.split(".").pop();
+    // import { Pressable as P } ... <P> ; const P = Pressable ... <P> ; <Animated.View>
+    const names = componentsOf(node.tagName, resolver).map((c) => c.name).filter((name) => name !== "default" && name !== "*");
+    const tag = names.find((name) => ALWAYS.has(name) || WHEN_PRESSABLE.has(name) || WRAPPERS[name]) ?? names[0] ?? written.split(".").pop();
     const attributes = new Map();
     let spread = false;
 
@@ -662,7 +734,8 @@ export function analyzeSource(source, fileName = "source.tsx", { allowRawLiteral
     }
 
     const handler = HANDLERS.find((name) => attributes.has(name));
-    let idProp = "testID";
+    const library = libraryOf(node);
+    let idProps = ["testID"];
     let interactive = false;
 
     // <Link asChild><Pressable/></Link>: Link hands the press handler to the child,
@@ -680,9 +753,14 @@ export function analyzeSource(source, fileName = "source.tsx", { allowRawLiteral
     } else if (tag === "Link") {
       // With asChild the child element is the control and is checked itself.
       interactive = !attributes.has("asChild");
+    } else if (library.length > 0) {
+      const required = library.filter(({ when }) => !when || spread || when.some((name) => attributes.has(name))).flatMap(({ ids }) => ids);
+
+      interactive = required.length > 0;
+      idProps = [...new Set(required)];
     } else if (WRAPPERS[tag]) {
       interactive = true;
-      idProp = WRAPPERS[tag];
+      idProps = [WRAPPERS[tag]];
     } else if (WHEN_PRESSABLE.has(tag)) {
       // Text is a control only with an explicit handler; a touchable with nothing
       // but a spread might receive one, so it is treated as a control.
@@ -694,9 +772,12 @@ export function analyzeSource(source, fileName = "source.tsx", { allowRawLiteral
 
     // A bare attribute is reported as a hit; an id that is not there on every
     // unrelated path ("partial") does not count as having one.
-    const id = attributes.get(idProp);
-    const presence = !attributes.has(idProp) ? "absent" : id ? judged(id, idProp).presence : "rejected";
-    const hasId = presence !== "absent" && presence !== "partial";
+    const presenceOf = (name) => (!attributes.has(name) ? "absent" : attributes.get(name) ? judged(attributes.get(name), name).presence : "rejected");
+    const isMissing = (name) => ["absent", "partial"].includes(presenceOf(name));
+    // With several required props the first missing one is reported.
+    const idProp = idProps.find(isMissing) ?? idProps[0];
+    const presence = presenceOf(idProp);
+    const hasId = !isMissing(idProp);
     const named = SIGNATURE_PROPS.find((name) => attributes.get(name));
     let signature = named ? `${named}=${normalize(attributes.get(named).getText(file))}` : "";
 
@@ -708,7 +789,10 @@ export function analyzeSource(source, fileName = "source.tsx", { allowRawLiteral
 
     if (signature.length > 100) signature = `${signature.slice(0, 90)}…#${shortHash(signature)}`;
 
-    controls.push({ component: enclosingName(node), element: tag, idProp, signature, hasId, presence, ...position(file, node) });
+    // An alias is reported by the name of the component that lacks the prop.
+    const reported = library.find(({ ids }) => ids.includes(idProp))?.name ?? tag;
+
+    controls.push({ component: enclosingName(node), element: reported, idProp, signature, hasId, presence, ...position(file, node) });
   }
 
   return { hits: [...found.values()].sort((a, b) => a.line - b.line || a.column - b.column), controls, placements };

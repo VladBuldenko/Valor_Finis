@@ -482,3 +482,54 @@ test("the repository passes its own validator", () => {
 
   assert.equal(run.status, 0, run.stderr);
 });
+
+describe("component library controls (B-05)", () => {
+  const LIBRARY = 'import { AmountField, BottomSheet, Card, ConfirmDialog, ErrorState, IconButton, SelectField, TextField, FinancialWidget } from "../../ui/components";\n';
+  const found = (jsx, imports = LIBRARY) =>
+    findControls(`${imports}export function S() { return ${jsx}; }`, FIXTURE).map((c) => [c.element, c.hasId]);
+
+  test("counts every library control that has no identifier", () => {
+    assert.deepEqual(
+      found("<><IconButton onPress={go} /><TextField onChangeText={go} /><AmountField onChangeText={go} /><SelectField onChange={go} /><BottomSheet /><ConfirmDialog /><FinancialWidget /><ErrorState onRetry={go} /><Card onPress={go} /></>"),
+      ["IconButton", "TextField", "AmountField", "SelectField", "BottomSheet", "ConfirmDialog", "FinancialWidget", "ErrorState", "Card"].map((element) => [element, false]),
+    );
+  });
+
+  test("leaves a card that cannot be pressed alone", () => {
+    assert.deepEqual(found("<Card><View /></Card>"), []);
+  });
+
+  test("does not mistake a screen's own TextField for the library's", () => {
+    assert.deepEqual(found("<TextField />", 'import { TextField } from "./rule-form-fields";\n'), []);
+  });
+
+  test("follows aliases, namespaces and conditions to the component behind a name (002A)", () => {
+    const missing = (body, imports = LIBRARY) =>
+      findControls(`${imports}export function S({ go }) { ${body} }`, FIXTURE).map((c) => [c.element, c.idProp, c.hasId]);
+
+    assert.deepEqual(missing("const X = AmountField; return <X />;"), [["AmountField", "testID", false]]);
+    assert.deepEqual(missing("return <UI.SelectField />;", 'import * as UI from "../../ui/components";\n'), [["SelectField", "testIDScope", false]]);
+    assert.deepEqual(missing("const X = go ? Card : ConfirmDialog; return <X />;"), [["ConfirmDialog", "testIDScope", false]]);
+    assert.deepEqual(missing("const P = Pressable; return <P onPress={go} />;", 'import { Pressable } from "react-native";\n'), [["Pressable", "testID", false]]);
+    // A parameter or an unrelated local name proves nothing about the library.
+    assert.deepEqual(missing("const X = go; return <X />;"), []);
+  });
+
+  test("does not follow an alias in circles", () => {
+    assert.deepEqual(findControls("const A = B; const B = A; export const S = () => <A />;", FIXTURE), []);
+  });
+
+  test("accepts an option id only with a registry scope and an opaque key", () => {
+    const rules = (value) =>
+      findRawTestIds(
+        'import { optionTestId, uiScopes } from "../../ui/test-ids";\nimport { sessionInstanceKeys } from "../../ui/testing/session-instance-keys";\n' +
+          `export function S({ row }) { return <View testID={${value}} />; }`,
+        FIXTURE,
+      ).map((hit) => hit.rule);
+
+    assert.deepEqual(rules('optionTestId(uiScopes.home.summary, sessionInstanceKeys.keyFor("select_option", row.key))'), []);
+    assert.deepEqual(rules("optionTestId(uiScopes.home.summary, row.id)"), ["unapproved-builder-argument"]);
+    assert.deepEqual(rules("optionTestId(uiScopes.home.summary)"), ["unapproved-builder-argument"]);
+    assert.deepEqual(rules("uiScopes.home.summary"), ["incomplete-identifier"]);
+  });
+});

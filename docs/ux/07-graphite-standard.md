@@ -14,7 +14,9 @@ Applies to new and migrated Valor Finis mobile surfaces. Read alongside [UX requ
 
 **What VF-UI-FOUNDATION-001 delivers (IMPLEMENTED):** typed design tokens and a Graphite theme in `apps/mobile/src/ui`; a four-language localization layer (en, de, uk, ru) with plural rules and string-based number, money, percent and date formatting; money and progress presentation; button colour variants; a test-identifier registry with central builders and opaque instance keys; test ids on the expense form's account and category rows and opt-in ids on the shared query-state components, wired for the Home "This month" card; a validator for identifier values and missing identifiers with a legacy baseline; the first-pass palette and copy (PR #148) kept as thin compatibility facades; unit tests and `tools/ui/validate-ui-foundation.mjs`.
 **Used by the running app:** the test-id registry and builders, the two option-list accessibility fixes. Tokens, translator, formatters and presenters have **no app consumer yet**.
-**Not delivered:** the component library (VF-UI-FOUNDATION-002), the Home redesign, floating navigation, the AI assistant, translation of legacy screens, dark mode, any backend change.
+**Delivered later (VF-UI-FOUNDATION-002):** the component library and its development gallery ([10 §1](10-component-contracts-and-future-ui.md#1-component-contracts)).
+
+**Not delivered:** the Home redesign, floating navigation, the AI assistant, translation of legacy screens, dark mode, any backend change.
 
 <a id="runtime-verification"></a>
 ## Runtime verification
@@ -37,7 +39,7 @@ Run on an iOS 26.3 simulator (iPhone 17 Pro) in Expo Go, Hermes, with a temporar
 | UI-D5 | Source of the interface language: device language through `expo-localization` (new dependency) or an in-app setting stored on the device | decide with the Settings task |
 | UI-D6 | Move the Supabase session from `AsyncStorage` to secure storage (new dependency, MASVS-STORAGE) | plan before the first store build |
 | UI-D7 | Where Home widget preferences are stored (device only, or a preference API) | device only for the first version |
-| UI-D8 | Add `node tools/ui/validate-ui-foundation.mjs` and `node --test tools/ui/*.test.mjs` to the mobile CI workflow (after `npm ci`) | accept; until then the identifier rules are not enforced in CI (the workflow was **not** edited) |
+| UI-D8 | Add `node --experimental-strip-types --disable-warning=ExperimentalWarning tools/ui/validate-ui-foundation.mjs` and `node --test tools/ui/*.test.mjs` to the mobile CI workflow (after `npm ci`) | accept; until then the identifier rules are not enforced in CI (the workflow was **not** edited) |
 | UI-D9 | Instance-key salt uses `Math.random` on Hermes. Add a CSPRNG dependency (for example `expo-crypto`)? | accept `Math.random`: keys protect nothing and are not credentials |
 | UI-D10 | A similar backdrop appears in 9 other feature files (found by style name, not run); their rows are probably merged the same way | fix as one small accessibility task with a device run |
 | UI-D11 | Accept the generated legacy baseline of elements without ids | accept after review; it may only shrink |
