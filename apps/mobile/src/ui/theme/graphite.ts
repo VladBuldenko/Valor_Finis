@@ -22,6 +22,9 @@ const textColors: Record<TextColorRole, string> = {
   muted: semanticColors.text.muted,
   inverse: semanticColors.text.inverse,
   error: semanticColors.status.error.foreground,
+  success: semanticColors.status.success.foreground,
+  warning: semanticColors.status.warning.foreground,
+  info: semanticColors.status.info.foreground,
 };
 
 // Metrics of a role, without a colour.

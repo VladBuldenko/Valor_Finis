@@ -1,8 +1,8 @@
 # 10 Component contracts, future navigation and Home widgets
 
-Status: **FUTURE / PROPOSED**. Nothing in this document is implemented by VF-UI-FOUNDATION-001. The components belong to **VF-UI-FOUNDATION-002**; navigation and Home belong to
-later tasks ([06](06-frontend-implementation-plan.md), [03](03-navigation-architecture.md)). The contracts exist so those tasks build the same thing and so a coding agent has one
-answer. Tokens: [08](08-design-tokens.md). Rules: [09](09-ui-engineering-standards.md).
+Status: **§1 IMPLEMENTED** by VF-UI-FOUNDATION-002 in `apps/mobile/src/ui/components` (rendered tests with a mocked native layer; checked by eye in the iOS Simulator
+through the [development gallery](#12-development-gallery); **not** verified on a physical device or on Android). §2 and §3 stay **FUTURE / PROPOSED**. Tokens: [08](08-design-tokens.md).
+Rules: [09](09-ui-engineering-standards.md).
 
 Rules common to **every** component (not repeated below):
 
@@ -16,30 +16,101 @@ Rules common to **every** component (not repeated below):
 
 ## 1. Component contracts
 
-| Component | Purpose | Inputs (summary) | Accessibility | Localization | testID | Security / limits |
-|---|---|---|---|---|---|---|
-| `AppText` | Typed text from the typography roles | `role`, optional colour role, `children` | scaling on; `accessibilityRole="header"` for titles | caller passes translated text | optional pass-through | no HTML, no interpolation of untrusted markup |
-| `AppIcon` | Ionicons glyph by semantic name | `name: IconName`, `active?`, size token, colour role | decorative by default (hidden); a label when it is the only content | label is a prop | none (decorative) | no remote icon names |
-| `ScreenContainer` | Safe-area scroll/static page, keyboard-aware, bottom clearance | `scroll?`, `refresh?`, children | landmark; first-focus target | none | `testID` on the scroll root | clears nothing; does not read data |
-| `Card` | Surface with radius 26, padding, optional elevation | `padding`, `elevation`, children | grouping only; one target if the whole card is pressable | none | optional | no nested card |
-| `SectionHeader` | Section title with optional action | `title`, `action?` | `accessibilityRole="header"` | translated strings | action id | none |
-| `Divider` | Decorative separator | none | hidden from assistive technology | none | none | never the only control boundary (1.22:1) |
-| `Button` | Primary, secondary, tertiary, destructive actions; colours from `buttonColors`, label style from `buttonTextStyle` | `variant`, `label`, `onPress`, `loading`, `disabled` | role button; busy state; disabled reason in text | label prop | required for any action | ignores presses while `loading`; destructive is never default in a dialog |
-| `IconButton` | Icon-only action | `icon`, `accessibilityLabel` (required), `onPress` | label required; 48 x 48 | label prop | required | as Button |
-| `TextField` | Single/multi-line text input | `label`, `value`, `onChangeText`, `error?`, `helper?` | label linked; error announced; focus order | translated label/error | `testID` on the native input | `secureTextEntry` option; never logs value |
-| `AmountField` | Decimal input kept as a **string** | `value: string`, `currency`, `onChangeText`, `locale` | decimal keypad; announces currency | accepts `,` or `.`, **normalises to `.` before validation**, keeps digits as typed | on the input | never `Number()`; no rounding; currency is displayed, not chosen by language |
-| `SelectField` | Pick one option (sheet) | options with stable `key`, `value`, `onChange` | role button + selected state; focus returns to opener | translated labels | field and each option id (instance key for data-driven options) | option keys are not raw ids in the id |
-| `MoneyText` | Show a money value | a `MoneyPresentation` from `presentMoney` | spoken `accessibilityText`; hidden mode speaks "Amount hidden" | via presenter | optional | never receives a hidden amount's digits when hidden |
-| `StatusBadge` | Short status | `tone`, `label`, `icon?` | text or icon always present | translated label | optional | colour never the only cue |
-| `ProgressBar` | Progress | a `ProgressPresentation` (render `statusLabel` when present) | `accessibilityRole="progressbar"` with text value; exceeded state shown and spoken | via presenter | optional | clamps only the paint |
-| `FinancialWidget` | Home widget frame ([§3](#3-future-home-widgets)) | title, value (`MoneyPresentation`), target, progress, secondary values, three actions | actions are separate targets; title is a header | translated props | `vf.home.widget.<category>.details|ai|more` | an action opens the entity's own route/conversation; no financial data leaves the device because a widget is opened |
-| `LoadingState` / `EmptyState` / `ErrorState` | Screen or section states | `what`, `onRetry` | polite live region; Retry labelled with what failed | translated | scope-expanded `.loading` `.empty` `.error` `.retry` | error text from the user-facing mapper only |
-| `SuccessMessage` | Non-blocking confirmation | `message`, auto-dismiss | announced politely | translated | optional | no sensitive values in the text |
-| `BottomSheet` | Transient task or picker | `title`, `onDismiss`, children | focus moves in and returns to the opener; swipe and a Close button | translated | sheet and close ids | dirty content asks before dismissal |
-| `ConfirmDialog` | Destructive or discard confirmation | `title`, `message` (names the object and consequence), `confirmLabel`, `cancelLabel` | focus on the safe action first | translated | `vf.overlay.confirm.accept` / `.cancel` | destructive confirm is never the default |
+Import from `src/ui/components` (React Native). `src/ui` (the older entry) stays free of React and is unchanged for its users. `GraphiteProvider { language, region, hideAmounts }`
+supplies the translator, the number and date format and privacy mode; without it the defaults are English with amounts visible.
+
+| Component | Purpose | Inputs (summary) | Accessibility | testID | Limits |
+|---|---|---|---|---|---|
+| `AppText` | Typed text | `variant`, `color`, `action`, `align`, `isAmount`, `style` (layout only) | scaling on; titles are headers | pass-through | amounts stay on one line and shrink; they are never cut off or split |
+| `AppIcon` | Glyph by meaning | `name: IconName`, `size`, `color`, `active`, `accessibilityLabel` | hidden unless labelled | pass-through | names come from `tokens/icons.ts`; icons do not grow with the text size |
+| `ScreenContainer` | Safe area, scroll, keyboard | `scroll`, `edges`, `refreshing`, `onRefresh`, `floatingNavigation`, `testID`, `testIDScope` | none | scope `.refresh` | virtualised lists use `scroll={false}`; a tall multiline field keeps the caret above the keyboard, not always its whole frame |
+| `Card` | Surface, radius 26 | `variant` elevated/outlined/flat, `padding`, optional `onPress` + required `accessibilityLabel` | a button only when pressable | pass-through | no nested cards |
+| `SectionHeader` | Title, description, action | `title`, `description`, `icon`, `action` | header | the action's own | |
+| `Divider` | Decoration | none | hidden | none | |
+| `Button` | primary, secondary (outlined), tertiary (ghost), destructive | `label`, `onPress`, `variant`, `loading`, `disabled`, `leftIcon`, `rightIcon`, `fullWidth`, `compact` | role button; busy and disabled states | `testID` | ignores presses while loading; no global debounce |
+| `IconButton` | Icon-only action | `icon`, `accessibilityLabel`, `variant` neutral/primary/subtle/destructive, `unreadCount` | 48 x 48; the count is spoken | `testID` | |
+| `TextField` | Text input | `label`, `value`, `onChangeText`, `helper`, `error`, `required`, `disabled`, `readOnly`, `multiline`, `trailing` and the usual keyboard props | label and required state spoken; error announced | `testID` on the input | never logs or rewrites what is typed; **privacy mode does not mask typed input** |
+| `AmountField` | Decimal input kept as a **string** | `value`, `onChangeText`, `currency`, `error`, ... | names the currency | `testID` input **and** `testIDScope` `.clear`, both required | passes text through unchanged; explains `1,000.50` as ambiguous; the screen's validator decides what is accepted |
+| `SelectField` | Pick one option in a sheet | `options` with stable `key`, `value`, `onChange`, `loading`, `error`, `placeholder` | selected state; focus returns | scope (required); options use `optionTestId` with a session key | the list is not virtualised; see [§1.3](#13-behaviour-contracts) for changes while it is open |
+| `MoneyText` | Show money | `money` from `presentMoney`, `size`, `tone`, `align` | spoken text; hidden mode says "Amount hidden" | pass-through | hides digits and tone in privacy mode even if the presentation was not built hidden |
+| `StatusBadge` | Short status | `tone`, `label`, `icon` | icon and text, never colour alone | pass-through | not privacy-aware: a status about an amount is left out by its owner |
+| `ProgressBar` | Progress | `progress` from `presentProgress`, `label`, `hiddenLabel`, `variant` | progressbar with a text value; `label` is its name, never its value | pass-through | while amounts are hidden only `hiddenLabel`, or a neutral word, is spoken; only the paint is clamped; 125% reads 125% |
+| `FinancialWidget` | Home widget frame | `title`, `subtitle`, `icon`, `state` ready/loading/error/empty, `view` (`goalWidgetView` / `spendingWidgetView`), `onOpenDetails`, `onOpenAssistant`, `onOpenMore`, `onRetry`, `detailsRef`, `assistantRef`, `moreRef`, `note` | three separate named actions | scope (required) `.details` `.assistant` `.more` | shows backend strings; computes nothing; an action without a handler is disabled |
+| `LoadingState` / `EmptyState` / `ErrorState` | Screen or section states | translated strings; `onRetry`, `retrying`, actions | busy or live region | `testIDScope`, required with a button | `ErrorState` accepts strings only, never an error object |
+| `SuccessMessage` | Confirmation | `message`, `visible`, `onDismiss`, `duration` | announced | `testID` | show only after confirmed success |
+| `BottomSheet` | Transient task or picker | `visible`, `title`, `onClose`, `dismissOnBackdrop`, `returnFocusRef` | focus to the title and back; escape gesture | scope (required) `.sheet` `.close` `.backdrop` | React Native `Modal`: **no swipe-to-dismiss, no detents**; unsaved input is the caller's concern |
+| `ConfirmDialog` | Confirm or destroy | `visible`, `title`, `description`, `confirmLabel`, `onConfirm`, `onCancel`, `destructive`, `loading`, `operationKey` | focus on Cancel; busy state on both buttons; backdrop inert | scope (required) `.confirm` `.cancel` | confirms once; [§1.3](#13-behaviour-contracts) says when again |
 
 Reuse guidelines: extend an existing component with a typed variant instead of cloning; keep exceptions local and state why; two screens needing the same interaction is the trigger to extract.
 The existing `QueryBoundary`, `InlineError`, `PagedListFooter` and `AccountPicker` stay and are adopted incrementally. `QueryBoundary` and `InlineError` accept an opt-in `testIDScope` and `AccountPicker` an opt-in `testIDPrefix`; **`PagedListFooter` has no test id input yet** (its two buttons are in the legacy baseline).
+
+### 1.1 Product adoption so far
+
+Only the Add Expense form: its title field uses `TextField` and its submit button uses `Button`. Behaviour, payload and identifiers are unchanged
+(`expense-form-integration.test.ts`). The rest of that form keeps its old styling until it is migrated as a whole.
+
+### 1.2 Development gallery
+
+`apps/mobile/gallery` is a separate Expo project root that shows every component with synthetic data. It has no router, account, API or storage, and the product imports nothing
+from it (`src/ui/gallery.test.ts`). Its identifiers (`vf.gallery.*`) live in the central registry, so those **strings** are present in a production bundle; its screens, words and demo data are not.
+
+From `apps/mobile`: `npm run ui:gallery`, then open the printed `exp://` address in Expo Go on the same network. On a physical iPhone, Expo Go needs the same Expo account as the Expo CLI
+(`npx expo login`). Stop with Ctrl+C. It is not part of any EAS build.
+
+`gallery/widget-demo.ts` holds the whole state of a demo widget (kind, state per kind, period, hidden, open sheet, running retry). The widget, its sheets and the selectors above it only read it, so
+changing the widget from its menu also changes the selectors. Retry goes Error → Loading → Ready locally; a state chosen by hand, a change of widget, a reset or leaving the section cancels it.
+`gallery/testing/driver.ts` lets tests operate the gallery; its entry never imports that file.
+
+### 1.3 Behaviour contracts
+
+**`SelectField`.** A choice is reported once and only for an option that is on offer at that moment. Becoming `disabled` closes the list, keeps the value and does not reopen it when enabled again.
+`loading` keeps the list open but offers nothing. A tap on an option that was removed, a second tap, or a tap while the list slides away is ignored. No option is ever chosen for the user;
+if the chosen one disappears, the placeholder is shown and `onChange` is not called.
+
+**`ConfirmDialog`.** One confirm locks the operation, so it cannot be sent twice. What `onConfirm` returns decides when it can be confirmed again:
+
+| `onConfirm` returns | The button works again | Meanwhile |
+|---|---|---|
+| a promise (**preferred**) | only when it settles, successfully or not | busy: Confirm shows a spinner and reports `busy`; Cancel, Android Back and the escape gesture do nothing |
+| `false`, or throws | at once: nothing was started | |
+| anything else | after closing, or when `loading` goes back to false | the dialog cannot know more; Cancel works unless `loading` is set |
+
+* **`loading` and a promise.** Busy means either of them. `loading` ending first does not unlock a running promise, and the other way round.
+* **Closing.** The user cannot close a running operation, because that would look like a cancellation and stop nothing. The owner still can (`visible = false`), for example on
+  navigation or its own timeout; that does not cancel the request either. A dialog whose promise never settles stays busy, so give the request a timeout. If a real cancellation exists, the
+  owner offers it itself.
+* **Reopening.** While the promise is pending, the same operation opens busy and cannot be sent again; if it ended meanwhile, it can be confirmed.
+* **Another operation.** When one mounted dialog serves several operations (one per list row, save and delete), pass `operationKey`. Each key has its own lock, and the end of one does not
+  unlock another. Without a key every opening counts as the same operation, which is the safe side. The key is only compared; it is never shown, logged or put in a `testID`.
+* **Stale events.** A press belongs to the opening it was made for. A handler or a touch left over from an earlier opening (Confirm, Cancel, Android Back, escape) does nothing, even if that
+  opening was for the same operation. An ordinary rerender (language, look, `loading`, new callbacks) keeps the opening, and its handlers use the latest props.
+* **Four different lifetimes.**
+
+  | What | Begins | Ends | Decides |
+  |---|---|---|---|
+  | Operation (`operationKey`) | with the owner's data | with the owner's data | which lock applies |
+  | Opening | `visible` becomes true, or `operationKey` changes while visible | the next opening, or closing | whether a press counts |
+  | Pending operation | `onConfirm` returns a promise | the promise settles; closing does not end it | whether that operation is busy |
+  | Component | mount | unmount | how long the dialog remembers any of this |
+
+  `visible` going false and true within one React update is not seen as a new opening.
+* **Errors belong to the owner.** The dialog observes the promise only to learn that it ended, and never treats a failure as success: it does not close, call anything or report. Catch the
+  error and show it. Because the promise is observed, the runtime does **not** report a forgotten error as an unhandled rejection. A synchronous exception is passed on to the caller.
+* **Limits.** The lock lives as long as the mounted component. After an unmount, on another screen or in another dialog, the **feature** prevents a repeat with its idempotency key and
+  mutation state; it decides whether reopening makes sense. Taps that land while the dialog fades out are ignored.
+
+**`AmountField`.** The Clear button exists only while there is something to clear and the field can be edited. The text is never converted; see [09 §6](09-ui-engineering-standards.md#6-financial-presentation).
+
+**Focus.** Give every overlay a `returnFocusRef`. If the action removes the opener (hiding a widget), keep the overlay mounted and pass the control that replaces it in the same update.
+
+### 1.4 Privacy boundary
+
+* **Presenters** prepare safe data; **components** render it and hide it again if a caller forgot; the **feature** decides when `hideAmounts` is on.
+* Free text a caller passes (`title`, `subtitle`, `label`, `note`, `helper`, `error`, option labels) is **not** searched for numbers: a filter would damage dates, counts and names and still miss
+  words. Do not put an amount or a percentage in it. `ProgressBar` does not trust its `label` at all in privacy mode, because that is where a percentage was once passed.
+* A title typed by the user ("Save 5000") is shown as typed. Hiding user-written names is a product decision, not made here.
+* Text being typed into `TextField` and `AmountField` stays visible, otherwise it could not be checked.
+* Dates and periods stay visible. The gallery's badge examples are fixed words attached to nobody's data.
 
 ## 2. Future navigation standards (proposed; no navigation was changed)
 

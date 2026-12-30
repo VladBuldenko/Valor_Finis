@@ -46,6 +46,10 @@ const OWNERS: Record<string, string> = {
   uiIds: "test-ids.ts",
   scopeTestId: "test-ids.ts",
   itemTestId: "test-ids.ts",
+  optionTestId: "test-ids.ts",
+  analyzeAmount: "finance/amount-input.ts",
+  goalWidgetView: "finance/widget-presentation.ts",
+  spendingWidgetView: "finance/widget-presentation.ts",
   pickerTestId: "test-ids.ts",
 };
 

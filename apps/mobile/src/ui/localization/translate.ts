@@ -53,32 +53,51 @@ function pickForm(value: MessageValue, locale: Locale, params: Readonly<Record<s
   return value[category] ?? value.other;
 }
 
+type Messages = Partial<Record<string, MessageValue>>;
+
+// The one lookup rule (active language, then English, then the key itself) with
+// plural selection and interpolation. Any catalog set uses it; createTranslator()
+// binds it to the app's catalogs.
+export function createLookup(
+  source: Partial<Record<Locale, Messages>>,
+  localeInput: unknown,
+  options: { readonly lastResort?: Messages; readonly onMissing?: (key: string, locale: Locale) => void } = {},
+): (key: string, params?: Readonly<Record<string, string | number>>) => string {
+  const locale = normalizeLocale(localeInput);
+  const active = source[locale];
+  const fallback = source[defaultLocale] ?? options.lastResort;
+
+  return (key, params) => {
+    let value = active?.[key];
+    let formLocale = locale;
+
+    if (value === undefined) {
+      options.onMissing?.(key, locale);
+      value = fallback?.[key] ?? options.lastResort?.[key];
+      formLocale = defaultLocale;
+    }
+
+    if (value === undefined) {
+      // A key that exists in no catalog (untyped caller): never crash the UI and
+      // never invent text; the key itself is visible, so the defect is obvious.
+      return key;
+    }
+
+    return interpolate(pickForm(value, formLocale, params), params);
+  };
+}
+
 export function createTranslator(localeInput?: unknown, options: TranslatorOptions = {}): Translator {
   const locale = normalizeLocale(localeInput);
-  const source = options.catalogs ?? catalogs;
-  const active = source[locale] as Partial<Record<MessageKey, MessageValue>> | undefined;
-  const fallback = (source[defaultLocale] ?? en) as Partial<Record<MessageKey, MessageValue>>;
+  const lookup = createLookup(options.catalogs ?? catalogs, locale, {
+    lastResort: en,
+    onMissing: options.onMissing as ((key: string, locale: Locale) => void) | undefined,
+  });
 
   return {
     locale,
     t(key, ...args) {
-      const params = args[0] as Readonly<Record<string, string | number>> | undefined;
-      let value = active?.[key];
-      let formLocale = locale;
-
-      if (value === undefined) {
-        options.onMissing?.(key, locale);
-        value = fallback[key] ?? en[key];
-        formLocale = defaultLocale;
-      }
-
-      if (value === undefined) {
-        // A key that exists in no catalog (untyped caller): never crash the UI and
-        // never invent text; the key itself is visible, so the defect is obvious.
-        return key;
-      }
-
-      return interpolate(pickForm(value, formLocale, params), params);
+      return lookup(key, args[0] as Readonly<Record<string, string | number>> | undefined);
     },
   };
 }

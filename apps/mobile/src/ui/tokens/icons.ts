@@ -41,6 +41,21 @@ export const icons = {
   receipt: pair("receipt-outline", "receipt"),
   visibilityOn: same("eye-outline"),
   visibilityOff: same("eye-off-outline"),
+  // Money flows and planning objects
+  expense: same("arrow-up-circle-outline"),
+  income: same("arrow-down-circle-outline"),
+  transfer: same("swap-horizontal-outline"),
+  goal: pair("trophy-outline", "trophy"),
+  budget: pair("pie-chart-outline", "pie-chart"),
+  bill: pair("document-text-outline", "document-text"),
+  // Selection and status
+  chevron: same("chevron-down"),
+  check: same("checkmark"),
+  reset: same("refresh-outline"),
+  success: same("checkmark-circle-outline"),
+  warning: same("warning-outline"),
+  error: same("alert-circle-outline"),
+  information: same("information-circle-outline"),
 } as const;
 
 export type IconName = keyof typeof icons;

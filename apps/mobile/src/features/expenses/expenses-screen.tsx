@@ -7,7 +7,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
@@ -24,6 +23,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { describeCreateFailure } from "../../api/create-failure";
 import { AccountPicker } from "../accounts/account-picker";
 import { getAccounts } from "../accounts/account.service";
+import { Button, TextField } from "../../ui/components";
 import { itemTestId, uiIds, uiItemBases } from "../../ui/test-ids";
 import { sessionInstanceKeys } from "../../ui/testing/session-instance-keys";
 import { PagedListFooter } from "../../components/paged-list-footer";
@@ -263,10 +263,9 @@ export function ExpensesScreen() {
           <Text style={styles.helperText}>* Required fields</Text>
 
           <View style={styles.formGroup}>
-            <Text style={styles.label}>Title *</Text>
-
-            <TextInput
-              style={styles.input}
+            <TextField
+              label="Title"
+              required
               placeholder="e.g. Coffee"
               value={title}
               testID={uiIds.expense.title}
@@ -389,18 +388,15 @@ export function ExpensesScreen() {
             </Text>
           </View>
 
-          <Pressable
-            disabled={createExpenseMutation.isPending}
-            testID={uiIds.expense.submit}
-            onPress={handleCreateExpense}
-            style={[styles.button, styles.formGroup]}
-          >
-            {createExpenseMutation.isPending ? (
-              <ActivityIndicator />
-            ) : (
-              <Text style={styles.buttonText}>Add expense</Text>
-            )}
-          </Pressable>
+          <View style={styles.formGroup}>
+            <Button
+              label="Add expense"
+              fullWidth
+              loading={createExpenseMutation.isPending}
+              testID={uiIds.expense.submit}
+              onPress={handleCreateExpense}
+            />
+          </View>
 
           <Text style={styles.listSectionTitle}>Recent expenses</Text>
 

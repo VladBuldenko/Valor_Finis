@@ -1,7 +1,7 @@
 # 09 UI engineering standards
 
 Applies to every new or migrated Valor Finis mobile surface. Status legend and scope: [07](07-graphite-standard.md). Token values: [08](08-design-tokens.md).
-Each rule below says how it is enforced today: **TEST** (an automated test fails), **TOOL** (`tools/ui/validate-ui-foundation.mjs` fails), **REVIEW** (a human checks it), or **FUTURE** (needs the component library or a device run).
+Each rule below says how it is enforced today: **TEST** (an automated test fails), **TOOL** (`tools/ui/validate-ui-foundation.mjs` fails), **REVIEW** (a human checks it), or **FUTURE** (needs a device run or later work).
 `npm test` and CI do **not** run the TOOL checks yet (decision UI-D8).
 
 Reference material read for this standard (these are guidance; compliance with any of them is **not** claimed beyond the checks named in this file):
@@ -39,7 +39,7 @@ Business behaviour is **not** changed by the foundation; these are the conventio
 | Loading | Skeleton or labelled indicator per section; the header stays usable | `LoadingState`, `loadingA11y` |
 | Retry | Every failed load has a Retry that re-runs the **read**, never a write | `QueryBoundary`, test `mf3-screen-coverage` |
 | Form submission | Validate on blur and submit, message under the field in text, keep the input after failure, focus the first invalid field | per screen; **FUTURE** `TextField` |
-| Destructive actions | Confirm naming the object and the consequence; destructive button never default; no confirmation for Log out | native `Alert` per screen today; **FUTURE** `ConfirmDialog` |
+| Destructive actions | Confirm naming the object and the consequence; destructive button never default; no confirmation for Log out | native `Alert` per screen today; `ConfirmDialog` exists ([contract](10-component-contracts-and-future-ui.md#13-behaviour-contracts)), not adopted by a screen yet |
 | Unsaved changes | Intercept header back, iOS swipe and Android back on a dirty form | **not implemented anywhere today** (no `usePreventRemove`); designed in [03 §12](03-navigation-architecture.md#12-unsaved-form-protection) |
 | Keyboard | Forms use `keyboardShouldPersistTaps="handled"`; dismiss on drag | existing TEST `keyboard-tap-forms.test.ts` |
 | Back / focus / modals | Back returns to the originating tab and scroll position; a modal returns focus to the control that opened it | **FUTURE**; device check |
@@ -132,7 +132,18 @@ A **screen** control needs an id that is always there. A **shared component** ma
 
 *Interactive elements.* `Pressable` and `Touchable*` with a handler, the child of `<Link asChild>`, `TextInput`, `Button`, `Switch`, `Slider`, `RefreshControl`, `Text` with `onPress`, `Link`, and the wrappers above. A `Pressable` that only stops propagation is decorative.
 
-*Duplicates.* Each `uiIds.*` entry may be assigned to **one JSX element** in the app, however the reference is written. Scopes, prefixes, item bases and built row ids are not placements: rows are told apart by their instance keys. The check is about source, not the screen: two elements in mutually exclusive branches are still two placements (give one element the id, or two ids), while one element rendered twice (in a list or a reused component) is not detected. A registry id passed through an array of configuration objects is not counted.
+*Library components* (`LIBRARY` in `scan.mjs`). An element that comes from `src/ui/components` is recognised through renamed and namespace imports, `const` aliases, conditions and `memo()`. It must always carry every id its controls need:
+
+| Component | Required |
+|---|---|
+| `IconButton`, `TextField` | `testID` |
+| `AmountField` | `testID` (the input) **and** `testIDScope` (its Clear button) |
+| `SelectField`, `FinancialWidget`, `BottomSheet`, `ConfirmDialog`, `ErrorState` | `testIDScope` |
+| `EmptyState` with an action, `ScreenContainer` with `onRefresh` | `testIDScope` |
+
+For the composite components the same is required by their **types**, so `createElement`, a spread or a re-export, which the validator cannot follow, does not compile without them. `Button`, `IconButton`, `TextField` and a pressable `Card` are single controls: their `testID` is optional in the type and enforced by the validator only.
+
+*Duplicates.* Each `uiIds.*` entry, and each id a component builds from a scope (`uiScopes.x.clear`, `uiScopes.x.sheet`, …), may be assigned to **one JSX element** in the app, however the reference is written. Two components may therefore share a scope only when they build different parts of it, as the loading, empty and error states of one section do. Forwarded scopes, prefixes, item bases and built row ids are not placements: rows are told apart by their instance keys. The check is about source, not the screen: two elements in mutually exclusive branches are still two placements (give one element the id, or two ids), while one element rendered twice (in a list or a reused component) is not detected. A registry id passed through an array of configuration objects is not counted.
 
 **Legacy baseline** (`tools/ui/testid-baseline.json`). Elements that have no id today are listed by file, component, element and handler (no line numbers). A new one, a second copy of a listed one, or a listed one whose handler changed **fails**; give it an id. Entries may only be removed; adding one, including with `--update-baseline`, needs owner review. Unused entries are reported. `--inventory` prints the count per file. A removed legacy control replaced by another with the same component, element and handler is not noticed.
 
@@ -176,6 +187,7 @@ Checked in code: minimum target 48 x 48 and gap 8 (constants, TEST), contrast of
 | State | Selected, disabled, busy (loading) and expanded are exposed with `accessibilityState`. A disabled primary action shows the reason in text. |
 | Value and hint | Progress exposes its value as text (`presentProgress().accessibilityText`); hints only when the label is not enough. |
 | Errors | Errors are announced (`accessibilityRole="alert"` / live region, as `QueryBoundary` already does) and linked to the field. Success is announced. |
+| Focus after an overlay | Sent back to the opener when iOS reports the end of the closing animation (`Modal.onDismiss`; a 1 s timer only as a safety net) or, on Android, after 350 ms. Not sent when another overlay opened meanwhile, the same one was opened again, or the opener no longer exists: then the platform chooses. TEST for what is requested; what a screen reader does with it is a device check. |
 | Focus | Reading order follows visual order; opening a modal moves focus into it and closing returns it to the opener; one element per card action (a card with three actions exposes three targets). |
 | Text size | Support 200 % (Android) and the largest iOS accessibility size without clipping or horizontal scroll; containers grow vertically; amounts wrap. |
 | Reduced motion | No essential information only in an animation. |
@@ -196,6 +208,7 @@ Implemented in `finance/money-presentation.ts`, `finance/progress-presentation.t
 | Missing (field absent) | `—`, read as "No amount"; never `0` |
 | Unknown (malformed, bad currency, backend says unavailable) | `—`, read as "Amount unavailable"; never `0` |
 | Hidden (privacy mode) | `••••`, read as "Amount hidden"; **no digits, currency or sign** in text, speech, ids or logs |
+| Hidden, in a component | Three layers, each safe on its own: the **presenter** (`hidden: true`) produces no digits, status or fill; the **component** (`MoneyText`, `ProgressBar`, `FinancialWidget`) replaces whatever it was given while `GraphiteProvider hideAmounts` is on; the **feature** sets that switch and passes only names, not values, as free text |
 | Large | full precision kept; the value wraps, never truncates |
 | Decimals | exactly the backend's digits; no rounding, padding or `Number()` |
 | Currency | always the account's ISO code after the number; never a symbol; **never converted or summed across currencies**; independent of the interface language |
@@ -217,18 +230,18 @@ Requirements for every component and screen. "Today" is what the repository alre
 | No tokens or financial data in test ids or labels | ids: registry-only construction and obvious-pattern checks (TEST, TOOL), the rest REVIEW; labels REVIEW |
 | No raw backend exceptions to users | `user-facing-error.ts` maps failures to fixed messages (existing TEST) |
 | Duplicate-submission protection | create attempts and idempotency keys exist (existing TEST); device double-tap not verified |
-| Explicit confirmation for destructive actions | per screen today; shared dialog is FUTURE |
+| Explicit confirmation for destructive actions | per screen today; `ConfirmDialog` exists (TEST) and no screen has adopted it |
 | Expired session | `SessionScope` and `navigationIntent` handle it (existing TEST); the restore-path refinement is in [03 §13](03-navigation-architecture.md#13-deep-links-session-expiry-logout-unknown-routes) |
 | Clear user state on logout | `SessionScope` remounts per user and `cache-isolation` is tested |
-| Hidden amounts not disclosed | `presentMoney({ hidden: true })` emits no digits (TEST); a privacy-mode **switch** does not exist yet |
+| Hidden amounts not disclosed | `presentMoney({ hidden: true })` emits no digits and library components enforce `hideAmounts` in every channel: text, label, value, hint, fill width, colour, status (TEST: two different amounts must render identically). [Boundary](10-component-contracts-and-future-ui.md#14-privacy-boundary); the product has no privacy-mode **switch** yet, and typed input is not masked |
 | Analytics events | none exist; any future event needs an approved policy and must carry no personal or financial values |
 
 **Gaps (not addressed here):**
 
 1. **Session storage.** Supabase persists the session in `AsyncStorage` (`src/lib/supabase.ts`), which is not encrypted storage; `expo-secure-store` is not installed. OWASP MASVS-STORAGE expects sensitive data to use platform secure storage. Needs an owner decision and a dependency approval (UI-D6).
-2. **No privacy/hide-amounts mode** and no screen-capture or app-switcher snapshot protection.
+2. **No privacy/hide-amounts setting in the product** and no screen-capture or app-switcher snapshot protection.
 3. **No certificate pinning** and no jailbreak/root detection (a conscious MVP position, undocumented until now).
-4. **No unsaved-changes protection** and no shared destructive dialog.
+4. **No unsaved-changes protection**, and the shared destructive dialog is not adopted by any screen.
 5. The single `console.error` above should be reviewed.
 6. No account-deletion endpoint (store requirement; see [06](06-frontend-implementation-plan.md#3-decisions-requiring-owner-approval) D-08).
 
@@ -261,5 +274,5 @@ Before opening a UI pull request:
 - [ ] Loading, empty, error-with-retry, partial and offline states exist; errors use the user-facing mapper.
 - [ ] Destructive actions confirm; submit is guarded against double taps; unsaved input is protected.
 - [ ] Nothing sensitive in logs, ids or accessibility text for hidden amounts.
-- [ ] `tsc`, `npm run lint`, `npm test`, `node tools/ui/validate-ui-foundation.mjs`, `git diff --check` pass.
+- [ ] `tsc`, `npm run lint`, `npm test`, `node --experimental-strip-types --disable-warning=ExperimentalWarning tools/ui/validate-ui-foundation.mjs`, `node --test tools/ui/*.test.mjs` (both from the repository root; the flag is needed on Node 22.13, the CI version), `git diff --check` pass.
 - [ ] Device checks for the changed journey are recorded (platform, locale, 200 % text, screen reader), not inferred from source.

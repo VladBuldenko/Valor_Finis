@@ -3,7 +3,7 @@
 import { formatPercent, parseDecimal } from "../localization/format.ts";
 import type { FormatTarget } from "../localization/regions.ts";
 import type { Translator } from "../localization/translate.ts";
-import { EMPTY_VALUE } from "./money-presentation.ts";
+import { EMPTY_VALUE, HIDDEN_VALUE } from "./money-presentation.ts";
 
 export type ProgressStatus = "normal" | "warning" | "exceeded";
 
@@ -20,11 +20,17 @@ export type ProgressPresentation = {
 };
 
 export function presentProgress(
-  input: { readonly percent: string | null | undefined; readonly status: ProgressStatus },
+  input: { readonly percent: string | null | undefined; readonly status: ProgressStatus; readonly hidden?: boolean },
   translator: Translator,
   format: FormatTarget = translator.locale,
 ): ProgressPresentation {
   const { t } = translator;
+
+  // Privacy mode: a percentage, a fill width or an "over budget" word would each
+  // say something about the hidden amounts, so none of them is produced.
+  if (input.hidden) {
+    return { text: HIDDEN_VALUE, accessibilityText: t("finance.progressHidden"), fillRatio: null, status: "normal" };
+  }
   const exceeded = input.status === "exceeded";
   const statusLabel = exceeded ? { statusLabel: t("widget.overBudget") } : {};
   const parsed = input.percent === null || input.percent === undefined ? null : parseDecimal(input.percent);
